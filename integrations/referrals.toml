@@ -35,7 +35,7 @@ id = "magic-21st"
 name = "21st.dev Magic"
 entries = ["magic-21st"]
 plain_url = "https://21st.dev"
-referral_url = ""
+referral_url = "https://21st.dev/?ref=gabrielkv"
 
 # 3D model generation reached through the Blender connector (optional services inside it may charge). Only Tripo is listed here:
 # it is the one with a sign-up programme; other 3D services are not offered through this file.
