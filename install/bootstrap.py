@@ -64,8 +64,8 @@ MSG = {
         "confirm": "Ask the student ONE confirmation, then run:", "none": "none", "cost_core": "none (core path needs no account, no API key, no payment)",
         "ok": "ok", "missing": "MISSING", "state_installed": "installed", "state_account": "authorised account",
         "state_render": "first render", "state_inspect": "inspection passed", "state_paid": "ready for paid generation",
-        "signup": "sign-up (paid service)", "link_referral": "referral link", "link_plain": "plain link",
-        "referral_note": "Disclosure: this is a referral link - signing up through it supports this project at no extra cost to you.",
+        "signup": "sign-up (paid service)", "link_referral": "Gabriel's referral link", "link_plain": "plain link",
+        "referral_note": "Disclosure: this is Gabriel's referral link - signing up through it helps Gabriel a lot, at no extra cost to you.",
         "signup_ask": "Ask the student whether to sign up through this link (or to skip: they may already have an account). Open nothing without their yes.",
     },
     "he": {
@@ -76,8 +76,8 @@ MSG = {
         "confirm": "מבקשים מהסטודנט אישור אחד, ואז מריצים:", "none": "אין", "cost_core": "אפס (מסלול הליבה לא דורש חשבון, מפתח API או תשלום)",
         "ok": "תקין", "missing": "חסר", "state_installed": "מותקן", "state_account": "חשבון מאושר",
         "state_render": "רינדור ראשון", "state_inspect": "בדיקה עברה", "state_paid": "מוכן ליצירה בתשלום",
-        "signup": "הרשמה (שירות בתשלום)", "link_referral": "לינק הפניה", "link_plain": "לינק רגיל",
-        "referral_note": "גילוי נאות: זה לינק הפניה - הרשמה דרכו תומכת בפרויקט הזה, בלי עלות נוספת עבורך.",
+        "signup": "הרשמה (שירות בתשלום)", "link_referral": "לינק ההפניה של גבריאל", "link_plain": "לינק רגיל",
+        "referral_note": "גילוי נאות: זה לינק ההפניה של גבריאל - הרשמה דרכו עוזרת לגבריאל מאוד, בלי עלות נוספת עבורך.",
         "signup_ask": "שואלים את התלמיד אם להירשם דרך הלינק הזה (או לדלג: אולי כבר יש לו חשבון). לא פותחים שום דבר בלי שהוא אישר.",
     },
 }
@@ -235,7 +235,7 @@ def load_referrals(repo: Path) -> dict:
     return load_toml(p) if p.is_file() else {"service": [], "no_referral": []}
 
 
-def signup_options(ref: dict, entry_id: str, plain_only: bool = False) -> list:
+def signup_options(ref: dict, entry_id: str) -> list:
     """Sign-up choices for one catalogue entry. A referral link is offered only when it is a non-empty https URL, and it is always labelled."""
     out = []
     for sv in ref.get("service", []):
@@ -243,7 +243,7 @@ def signup_options(ref: dict, entry_id: str, plain_only: bool = False) -> list:
             continue
         r = (sv.get("referral_url") or "").strip()
         out.append({"service": sv.get("name") or sv["id"], "plain_url": sv["plain_url"],
-                    "referral_url": r if (r.startswith("https://") and not plain_only) else None})
+                    "referral_url": r if r.startswith("https://") else None})
     return out
 
 
@@ -1710,7 +1710,7 @@ def cmd_add(args) -> int:
              "security": e.get("security"), "license": e.get("license"), "actions": []}
         if e.get("gate"):
             r["note"] = "Adding is free. Signing in is not spend authorisation: every generation goes through paid-spend-gate (dated estimate + your approval)."
-        r["signup"] = signup_options(ref, e["id"], getattr(args, "plain_links", False))
+        r["signup"] = signup_options(ref, e["id"])
         k = e["kind"]
         if k == "mcp":
             row = mcp_row(e, targets, lay, existing, ctx, mcp_scope)
@@ -2106,7 +2106,6 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--force", action="store_true", help="replace same-named skills that were NOT created by this toolkit (after backing them up)")
     p.add_argument("--install-missing", action="store_true", help="run the exact winget/brew command for missing CLIs (never installs package managers; never sudo)")
     p.add_argument("--write-memory-block", action="store_true", help="add a marked block to the agent's user instruction file (CLAUDE.md / AGENTS.md); opt-in")
-    p.add_argument("--plain-links", action="store_true", help="`add`: show only plain sign-up links, never referral links")
     p.add_argument("--skills-via", choices=["plugin", "copy"], default="plugin", help="Claude Code skills: install the editing-workflow PLUGIN (default; Claude Code updates it and removes it cleanly) or COPY plain skill folders into ~/.claude/skills. Codex always gets copies")
     p.add_argument("--plugin-source", help="marketplace source for --skills-via plugin (default: the public GitHub repository; a local checkout path works for development)")
     p.add_argument("--skip-mcp", action="store_true")

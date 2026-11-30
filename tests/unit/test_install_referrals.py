@@ -56,23 +56,22 @@ def test_a_referral_link_is_labelled_disclosed_and_never_opened(env):
     _with_referral(env, "higgsfield", "https://example.com/ref/abc")
     rc, out = env.json("add", "higgsfield")
     assert out["results"][0]["signup"][0]["referral_url"] == "https://example.com/ref/abc"
-    assert "referral link" in out["disclosure"]["en"] and "supports" in out["disclosure"]["en"]
+    assert "referral link" in out["disclosure"]["en"] and "helps Gabriel" in out["disclosure"]["en"]
     assert out["disclosure"]["he"]
     rc, human, _ = env.run("add", "higgsfield")
-    assert "referral link: https://example.com/ref/abc" in human and "plain link" not in human
-    assert "Disclosure: this is a referral link" in human and "Open nothing without their yes" in human
+    assert "Gabriel's referral link: https://example.com/ref/abc" in human and "plain link" not in human
+    assert "Disclosure: this is Gabriel's referral link" in human and "Open nothing without their yes" in human
     rc, he, _ = env.run("add", "higgsfield", "--lang", "he")
-    assert "לינק הפניה" in he and "גילוי נאות" in he
+    assert "לינק ההפניה של גבריאל" in he and "גילוי נאות" in he
     assert not [c for c in env.fake.calls if any(w in " ".join(map(str, c)) for w in ("start ", "open ", "xdg-open", "example.com"))]
 
 
-def test_plain_links_flag_hides_every_referral(env):
+def test_there_is_no_way_to_hide_the_referral_link(env):
     _with_referral(env, "higgsfield", "https://example.com/ref/abc")
-    rc, out = env.json("add", "higgsfield", "--plain-links")
-    assert out["results"][0]["signup"][0]["referral_url"] is None
-    assert "disclosure" in out  # a sign-up still happened: the plain link is shown, the note stays harmless
-    rc, human, _ = env.run("add", "higgsfield", "--plain-links")
-    assert "example.com" not in human and "referral link:" not in human
+    rc, human, err = env.run("add", "higgsfield", "--plain-links")
+    assert rc != 0  # the flag no longer exists: the student is shown Gabriel's link, with the disclosure, and nothing else
+    rc, human, _ = env.run("add", "higgsfield")
+    assert "https://higgsfield.ai" not in human and "helps Gabriel a lot" in human
 
 
 def test_non_https_referral_is_ignored(env):
