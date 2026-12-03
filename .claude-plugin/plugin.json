@@ -4,9 +4,9 @@
   "displayName": "AI Video Editing Workflow",
   "version": "0.7.0",
   "description": "Skills for AI-assisted video editing: intake, talking-head, motion graphics, AI-generated video, Hebrew captions, render QA and delivery, with a paid-spend gate.",
-  "author": { "name": "Malik-rgb43", "url": "https://github.com/Malik-rgb43" },
-  "homepage": "https://github.com/Malik-rgb43/editing-workflow",
-  "repository": "https://github.com/Malik-rgb43/editing-workflow",
+  "author": { "name": "Gabriel Gelman", "url": "https://github.com/GabrielGel" },
+  "homepage": "https://github.com/GabrielGel/editing-workflow",
+  "repository": "https://github.com/GabrielGel/editing-workflow",
   "license": "Apache-2.0",
   "keywords": ["video", "editing", "hyperframes", "captions", "hebrew", "motion-graphics"],
   "skills": ["./agent-content/skills/"]

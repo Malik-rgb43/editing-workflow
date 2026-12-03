@@ -1,6 +1,6 @@
 # ADR 0004 - Public repositories under Apache-2.0
 
-- Status: accepted (toolkit author decision, 2026-10-02: public for anyone who gets the link; licence Apache-2.0; GitHub account `Malik-rgb43`; names `claude-code-setup` and `editing-workflow`)
+- Status: accepted (toolkit author decision, 2026-10-02: public for anyone who gets the link; licence Apache-2.0; GitHub account `GabrielGel`; names `claude-code-setup` and `editing-workflow`)
 - Date: 2026-10-02
 - Resolves: decision default Q12 of ADR 0001 (private until a licence is chosen)
 

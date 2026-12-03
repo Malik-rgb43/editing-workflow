@@ -1,7 +1,7 @@
 {
   "name": "editing-workflow",
   "description": "AI video editing skills for Claude Code",
-  "owner": { "name": "Malik-rgb43", "url": "https://github.com/Malik-rgb43" },
+  "owner": { "name": "Gabriel Gelman", "url": "https://github.com/GabrielGel" },
   "plugins": [
     {
       "name": "editing-workflow",

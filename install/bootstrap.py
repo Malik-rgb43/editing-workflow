@@ -925,7 +925,7 @@ def skill_status(name: str, files: dict, dest_dir: Path, manifest: dict, target:
 # ----------------------------------------------------------------------------- skills as a Claude Code plugin
 PLUGIN_NAME = "editing-workflow"
 PLUGIN_ID = "editing-workflow@editing-workflow"  # <plugin>@<marketplace>, both named in .claude-plugin/marketplace.json
-PLUGIN_SOURCE = "Malik-rgb43/editing-workflow"  # the public repository that carries .claude-plugin/marketplace.json
+PLUGIN_SOURCE = "GabrielGel/editing-workflow"  # the public repository that carries .claude-plugin/marketplace.json
 
 
 def plugin_mode(args, targets) -> bool:
