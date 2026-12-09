@@ -77,7 +77,7 @@ Gate record → `hf/QA.md` "Gate log". **No reference analysed ⇒ `n/a` only if
 
 ## 8. Tool invocations
 
-Skill `video-analysis` (its scripts; the toolkit's `benchmark` scorer for numbers) · `sheet` (stills at chosen times; side-by-side) · `transcribe` · `ffmpeg` (extract a still: `ffmpeg -ss <t> -i ref.mp4 -frames:v 1 px_<t>.png`) · `hyperframes snapshot --at … --describe false` (≤ 5 per call) · `render_lock run -- <heavy cmd>` · `ledger` (timing line). Style measurements from pixels use the analysis helper shipped with `reference-style-matching`.
+Skill `video-analysis` (its scripts; the toolkit's `benchmark` scorer for numbers) · `sheet` (stills at chosen times; side-by-side) · `transcribe` · `ffmpeg` (extract a still: `ffmpeg -ss <t> -i ref.mp4 -frames:v 1 px_<t>.png`) · `hyperframes snapshot --at … --describe false` (≤ 5 per call) · `render_lock.py run --job <name> -- <heavy cmd>` · `ledger` (timing line). Style measurements from pixels use the analysis helper shipped with `reference-style-matching`.
 
 ## 9. Per-type deltas
 

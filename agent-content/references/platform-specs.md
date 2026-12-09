@@ -44,7 +44,7 @@ Width-1080 encoder trap `[PROVEN-internal]`, `[LOCAL-only: HyperFrames 0.8.x on 
 
 Owner's per-platform inputs behind the 9:16 union (px margins, "checked 2026-09" by the author; **research could not verify any video safe-zone rectangle**): Meta Reels/Stories/feed top 270 / bottom 672 / sides 65; TikTok In-Feed top 150 / bottom 480 / left 60 / right 140; YouTube Shorts top 288 / bottom 672 / left 48 / right 192. A Meta 9:16 ad shown in feed is cropped to 4:5 (285 px top and bottom), hence logo bug top 300. Hebrew-audience TikTok: keep **140 px on both sides** (the author's rule; research: TikTok's RTL template is for Arabic-region only, Hebrew text alone does not select it — `[CONFLICT]`, resolved conservatively, to be settled by a Hebrew-UI device screenshot `[IDEA]`).
 
-Recorded tensions (do not hide them): the caption-rail exception lets captions sit inside the documented Meta/Shorts bottom exclusion (owner decision, never device-validated); the master over-protects TikTok (its own bottom figure is 480). Required evidence row for any future numeric claim: platform, organic/paid, placement, app version, OS, physical viewport, video raster, caption lines, CTA, LTR/Arabic-RTL region, template date, normalised rectangle, screenshot date. A generated overlay is **proposed** until checked on that exact viewport. Check with `hyperframes snapshot --at <hook>,<offer>,<endcard> --describe false` (≤ 5 timestamps per call) and `caption_qa --band <top>:1450`.
+Recorded tensions (do not hide them): the caption-rail exception lets captions sit inside the documented Meta/Shorts bottom exclusion (owner decision, never device-validated); the master over-protects TikTok (its own bottom figure is 480). Required evidence row for any future numeric claim: platform, organic/paid, placement, app version, OS, physical viewport, video raster, caption lines, CTA, LTR/Arabic-RTL region, template date, normalised rectangle, screenshot date. A generated overlay is **proposed** until checked on that exact viewport. Check with `hyperframes snapshot --at <hook>,<offer>,<endcard> --describe false` (≤ 5 timestamps per call) and `caption_qa.py --cues <caption boxes json> --rail-bottom 1450`.
 
 ## 3. Documentary specifications (read 2026-10-01; confidence per row)
 | Route | Documented specification | Captions / covers | Source (T17 id) | Tag |
@@ -93,7 +93,7 @@ YouTube Shorts: viewer's choice to view, average duration/percentage viewed, lik
 | Symptom | Cause | Fix | Prevention |
 |---|---|---|---|
 | logo/CTA hidden under UI | single "universal" zone or raster size used | re-lay out inside the union; overlay snapshot | overlay at hook, offer, end-card |
-| captions clipped at the bottom | rail below y 1450 | move up | `caption_qa --band <top>:1450` |
+| captions clipped at the bottom | rail below y 1450 | move up | `caption_qa.py --cues <caption boxes json> --rail-bottom 1450` |
 | duplicate captions | burned + native both delivered | one per route | clean master + caption master naming |
 | washed colours after upload | HDR/HEVC 10-bit source | `--sdr` | always for social |
 | file ~11 dB quiet | render attenuation (historical, not reproduced since) | mux the mix / loudnorm | measure the final file |

@@ -667,7 +667,7 @@
         }
       },
       "recipe": "deterministic table in make_sample_project.py",
-      "content_sha256": "49423fc77a42090dc9c6cadae568a40637e78eee634486caee67a20597832971",
+      "content_sha256": "5f2a1b861d4130cd1d042e6b50242be1df915c734d4bf4e6de60ef3855262d06",
       "hash_kind": "bytes (deterministic)"
     },
     {
@@ -705,7 +705,7 @@
         }
       },
       "recipe": "deterministic table in make_sample_project.py",
-      "content_sha256": "819e56f260e4fb75232b5631f8d45975ba8884e979301a15fb78babc0c358854",
+      "content_sha256": "d7aa36aff6a76a59d29c8c94fc5e5f912fc885f9c45d119cc6cc33b5a513b3b0",
       "hash_kind": "bytes (deterministic)"
     },
     {
@@ -743,7 +743,7 @@
         }
       },
       "recipe": "deterministic table in make_sample_project.py",
-      "content_sha256": "032057b9f19fd27b20bebb4ed3ae9d3b8add920b2fc7f77cac3d9a352d495309",
+      "content_sha256": "f1876d77b8f896f59ee32e4add9ee83b6c15b1a0933f24fa6dd9652a5cea1862",
       "hash_kind": "bytes (deterministic)"
     },
     {
@@ -781,7 +781,7 @@
         }
       },
       "recipe": "deterministic table in make_sample_project.py",
-      "content_sha256": "19b06854ee97f34da4f6cfae9e112ff467c5cfbd72560f231265f2bcedb5071f",
+      "content_sha256": "b2dfbf00653d02bccaa229d122d90b243f6e97b0ea0070856e128466af211be0",
       "hash_kind": "bytes (deterministic)"
     },
     {
@@ -819,7 +819,7 @@
         }
       },
       "recipe": "deterministic table in make_sample_project.py",
-      "content_sha256": "cfecb19ac3fae3e921cce29d9c46ba81886c52d2e3e25674cc10ebd87853b85f",
+      "content_sha256": "56e455f90232350393d1d251ebceaec4398d4b6b6811385032a54a5542db86f5",
       "hash_kind": "bytes (deterministic)"
     },
     {

@@ -13,7 +13,7 @@ Load when a note arrives and you must decide what it means, which file or cue ca
 | the speaker is not centred | zoom origin not on the face x | `face_center audit` on the WHOLE film (global rule!) |
 | cut off, half out of frame | centre-growth on a long line, exit before the last word landed, a wipe that did not finish | snapshots at start, middle and end of the event |
 | not smooth, stuck | stitched tweens, two tweens on the camera, no spline | the project's motion table; one eased move per scene |
-| SFX loud, music loud | gain above the speech margin | `hf_mix --report` (audio-only branch) |
+| SFX loud, music loud | gain above the speech margin | `python tools/hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report` (audio-only branch) |
 | caption late or early | cue timing, not frame literal | `caption_qa`, word cue in the captions JSON |
 | wrong word, typo | text fact differs from the spec | grep the HTML for the string; compare to PROMPT facts; zero proofreading errors is the bar |
 | boring, looks AI, static, "לא אהבתי" | the beat's concept itself; for "looks AI" also every tell in `agent-content/skills/pro-video-editor/references/anti-ai-look.md` (run `ai_look_scan.py`) | replace-concept (section 3) |
@@ -27,7 +27,7 @@ Hebrew look-alikes (ו/ז, ד/ר, ה/ח) read as a different word in a display f
 |---|---|---|
 | **replace-concept** | "boring", "looks AI", "static", "didn't like": taste, not a defect | propose a NEW beat for that range from the editor's beat menu (or, if none, 2-3 alternatives you pick from by the sentence's meaning); one line why; never polish the old beat. Visual alternatives (2 or more) go on a `visual-choice-board` |
 | **fix** | glitch, position, size, timing, cut, colour, typo, a wrong caption word | fix the cause from section 2; a caption word is fixed in the captions file, then the caption track is re-checked at that time |
-| **audio-only** | SFX, music, VO level, swoosh | remix + remux (no render): `hf_mix --report`, then `hf_deliver ... --skip-render`; never chase loudness inside the composition |
+| **audio-only** | SFX, music, VO level, swoosh | remix + remux (no render): `python tools/hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report`, then `python tools/hf_deliver.py render <project>/hf --name <name> --skip-render --mix assets/mix.wav` (`--mix` takes ONLY the wav that `hf_mix` wrote (never `cues.json`)); never chase loudness inside the composition |
 | **global rule** | "always", "never", the same theme in two rounds, or a caption language change | fix EVERY occurrence in the film (centring was fixed per section once and 17-24 s was missed); list all occurrences in the log. A caption language change re-runs the captions for the whole film (`captions-transcription`, `--language <code>`) |
 | **restructure** | "shorter", "move this earlier", "swap these parts", a new length | write the new order in PROMPT.md `<structure>` (and update the storyboard page if beats change), show it to the user and patch only after their yes; log `order:` and `asked:` |
 | **music-swap** | another song or track | audio-only remix + remux with the new track's licence row in the ledger (`licence:`), `render: none`; cuts that were timed to the old track's beats get their own fix note |

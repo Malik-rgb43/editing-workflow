@@ -26,7 +26,7 @@ def test_apply_installs_plugin_and_copies_no_claude_skills(env):
     assert not (env.claude / "alpha-skill").exists()  # no duplicate copy next to the plugin
     assert (env.codex / "alpha-skill" / "SKILL.md").is_file()  # Codex has no plugin: still copied
     assert env.fake.plugins == {ID: True}
-    assert [c[2:5] for c in plugin_calls(env)] == [["marketplace", "add", "GabrielGel/editing-workflow"], ["install", ID, "--scope"]]
+    assert [c[2:5] for c in plugin_calls(env)] == [["marketplace", "add", "Malik-rgb43/editing-workflow"], ["install", ID, "--scope"]]
     m = env.manifest()
     assert m["plugin"]["id"] == ID and m["plugin"]["marketplace_added_by_installer"] is True
     assert out["stages"]["claude_plugin"].startswith("ok")

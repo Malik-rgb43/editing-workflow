@@ -53,12 +53,12 @@ SLUG_TITLE_EN = "Bilingual demo video"
 SAMPLE_SLUG = "sample-he-en"  # fixed ASCII folder name; the Hebrew title lives in project.json
 
 # (id, start_s, end_s, hebrew, english, hazard labels). Times are frame-aligned seconds.
-LINES: list[dict[str, Any]] = [
-    dict(id=1, start=Fraction(2, 5), end=Fraction(19, 10), he="שלום וברוכים הבאים.", en="Hello and welcome.", hazards=[]),
-    dict(id=2, start=Fraction(2), end=Fraction(4), he="זה סרטון הדגמה קצר שנוצר מחומרים סינתטיים.", en="This is a short demo built from synthetic material.", hazards=[]),
-    dict(id=3, start=Fraction(41, 10), end=Fraction(63, 10), he="המחיר: ₪1,990 בלבד, ו-50% הנחה לשבוע הראשון.", en="Price: ₪1,990 only, with 50% off the first week.",
+LINES: list[dict[str, Any]] = [  # re-timed 2026-12-09: every line reads at <= 17 characters per second (caption-timing.md), so the sample passes the toolkit's own checks
+    dict(id=1, start=Fraction(2, 5), end=Fraction(8, 5), he="שלום וברוכים הבאים.", en="Hello and welcome.", hazards=[]),
+    dict(id=2, start=Fraction(17, 10), end=Fraction(7, 2), he="סרטון הדגמה מחומרים סינתטיים.", en="A demo of synthetic material.", hazards=[]),
+    dict(id=3, start=Fraction(18, 5), end=Fraction(29, 5), he="₪1,990 בלבד, ו-50% הנחה בשבוע הראשון.", en="₪1,990 only, 50% off the first week.",
          hazards=["currency_symbol_with_thousands_comma", "percent_after_digits", "hebrew_prefix_hyphen_before_digits"]),
-    dict(id=4, start=Fraction(32, 5), end=Fraction(76, 10), he="הרשמה באתר או ב-WhatsApp, עם Wi-Fi חינם.", en="Sign up on the site or on WhatsApp. Free Wi-Fi.",
+    dict(id=4, start=Fraction(59, 10), end=Fraction(39, 5), he="הרשמה ב-WhatsApp, עם Wi-Fi חינם.", en="Sign up on WhatsApp. Free Wi-Fi.",
          hazards=["hebrew_prefix_hyphen_before_latin_word", "latin_word_with_hyphen_inside_hebrew"]),
 ]
 

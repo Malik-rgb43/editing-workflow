@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -37,8 +38,11 @@ def _init_hyperframes(hf: Path) -> dict:
     from core import hf_engine
     from core.procs import run
 
-    if any(hf.iterdir()):
-        return {"ok": (hf / "index.html").exists(), "exit": None, "index_html_created": (hf / "index.html").exists(), "why": "hf/ is not empty: init only runs in an empty folder"}
+    ours = {"assets", "fonts", "BRIEF.md", "DESIGN.md", "gsap.min.js"}  # what new_project itself puts there: not a reason to refuse init
+    if (hf / "index.html").exists():
+        return {"ok": True, "exit": None, "index_html_created": True, "why": "hf/index.html already exists (kept as it is)"}
+    if any(x.name not in ours for x in hf.iterdir()):
+        return {"ok": False, "exit": None, "index_html_created": False, "why": "hf/ holds other files and no index.html: move them out (or into source/) and run again"}
     if not hf_engine.is_ascii_path(hf):
         return {"ok": False, "exit": None, "index_html_created": False, "why": f"{hf} is not an ASCII path: init would silently skip index.html"}
     eng = hf_engine.find()
@@ -47,12 +51,41 @@ def _init_hyperframes(hf: Path) -> dict:
     prob = hf_engine.non_ascii_problem(eng)
     if prob:
         return {"ok": False, "exit": None, "index_html_created": False, "why": prob}
-    r = run(list(eng.argv) + ["init", ".", "--non-interactive"], cwd=hf, env=hf_engine.run_env(), timeout=300)
+    tmp = hf.parent / "_work" / "_hf_init"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    r = run(list(eng.argv) + ["init", ".", "--non-interactive"], cwd=tmp, env=hf_engine.run_env(), timeout=300)  # init wants an empty folder
+    for item in tmp.iterdir():
+        if not (hf / item.name).exists():
+            shutil.move(str(item), str(hf / item.name))
+    shutil.rmtree(tmp, ignore_errors=True)
     made = (hf / "index.html").exists()
     return {"ok": r.returncode == 0 and made, "exit": r.returncode, "index_html_created": made}
 
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "agent-content" / "techniques" / "templates"
+GSAP_LOCAL = Path(__file__).resolve().parents[1] / "node_modules" / "gsap" / "dist" / "gsap.min.js"  # pinned in package.json (3.14.2)
+CDN_GSAP = re.compile(r'<script\s+src="https://cdn\.jsdelivr\.net/npm/gsap@[^"]*/dist/gsap\.min\.js"\s*>\s*</script>')
+
+
+def vendor_gsap(hf: Path) -> dict:
+    """Copy the pinned GSAP into hf/assets/ and point index.html at it: compositions never load a CDN (hf_preflight refuses network URLs)."""
+    out = {"copied": False, "rewired": False}
+    dst = hf / "assets" / "gsap.min.js"
+    if GSAP_LOCAL.is_file() and not dst.exists():
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(GSAP_LOCAL, dst)
+        out["copied"] = True
+    elif not GSAP_LOCAL.is_file() and not dst.exists():
+        out["why"] = "node_modules/gsap is missing: run `npm ci --ignore-scripts` in the toolkit folder (bootstrap.py apply does it)"
+    idx = hf / "index.html"
+    if idx.is_file():
+        html = idx.read_text(encoding="utf-8")
+        new = CDN_GSAP.sub('<script src="assets/gsap.min.js"></script>', html)
+        if new != html:
+            idx.write_text(new, encoding="utf-8")
+            out["rewired"] = True
+    return out
 
 
 def main(argv=None) -> int:
@@ -84,12 +117,19 @@ def main(argv=None) -> int:
         if (pp.root / "project.json").exists():
             existing = pp.title_from_disk()
             if existing != args.title:
-                print(f"new_project: slug {pp.slug!r} already belongs to project {existing!r}; pass --slug to choose another", file=sys.stderr)
+                print(f"new_project: the folder {pp.root} already holds the project {existing!r} (slug {pp.slug!r}).\n"
+                      f"  To CONTINUE that project: run again with its exact title:  new_project.py \"{existing}\" --slug {pp.slug}\n"
+                      f"  To start a NEW project: pass another slug, e.g.  --slug {pp.slug}-2", file=sys.stderr)
                 return 2
+            reused = True
+        else:
+            reused = False
         pp.ensure()
         init = None
         if args.init_hyperframes:
             init = _init_hyperframes(pp.hf)
+        (pp.hf / "assets").mkdir(parents=True, exist_ok=True)
+        gsap = vendor_gsap(pp.hf)
         files = {name: TEMPLATES / name for name in ("BRIEF.md", "DESIGN.md")}
         written = []
         for name, src_tpl in files.items():
@@ -111,7 +151,10 @@ def main(argv=None) -> int:
                 dst = pp.source / rel
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 if dst.exists():
-                    failed.append({"file": str(f), "why": "destination exists (never overwritten)"})
+                    if dst.stat().st_size == f.stat().st_size and sha256_file(dst) == sha256_file(f):
+                        copied.append({"file": str(f), "to": str(dst), "already": True})  # re-run on the same project: nothing to do
+                    else:
+                        failed.append({"file": str(f), "why": "a DIFFERENT file with this name is already in source/ (never overwritten): rename one of them"})
                     continue
                 shutil.copy2(fs_path(f), fs_path(dst))
                 if dst.stat().st_size == f.stat().st_size and sha256_file(dst) == sha256_file(f):
@@ -119,11 +162,11 @@ def main(argv=None) -> int:
                 else:
                     failed.append({"file": str(f), "why": "verification failed (size/hash differ)"})
         report = {"slug": pp.slug, "title": args.title, "root": str(pp.root), "source": str(pp.source), "hf": str(pp.hf), "final": str(pp.final), "work": str(pp.work), "copied": copied, "failed": failed, "hyperframes_init": init,
-                  "templates_written": written}
+                  "templates_written": written, "reused": reused, "gsap": gsap}
         if args.json:
             print(json.dumps(report, ensure_ascii=False, indent=2))
         else:
-            print(f"created {pp.root}\n  copied {len(copied)} file(s), {len(failed)} failed" + (f"\n  hyperframes init: {init}" if init else ""))
+            print(f"{'reused (existing project)' if reused else 'created'} {pp.root}\n  copied {len(copied)} file(s), {len(failed)} failed" + (f"\n  hyperframes init: {init}" if init else ""))
         return 2 if failed or (init is not None and not init.get("ok")) else 0
     except ToolkitError as exc:
         print(f"new_project: {exc}", file=sys.stderr)

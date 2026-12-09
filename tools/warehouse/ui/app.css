@@ -350,3 +350,10 @@ input.inp:focus,textarea.inp:focus{border-color:var(--accent)}
 .crumb-path{font-size:12.5px;color:var(--muted);margin-bottom:10px;word-break:break-all}
 
 h1,h2,h3,.brand-name{font-family:var(--display);font-weight:700;letter-spacing:.01em;font-size-adjust:.7}
+
+/* dictation button (2026-12-09) */
+.btn.mic{width:40px;padding:0;display:inline-grid;place-items:center}
+.btn.mic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.btn.mic.on{background:var(--bad);color:#fff;border-color:transparent;animation:micpulse 1.2s ease-in-out infinite}
+@keyframes micpulse{50%{box-shadow:0 0 0 6px rgba(248,113,113,.25)}}
+@media (prefers-reduced-motion:reduce){.btn.mic.on{animation:none}}

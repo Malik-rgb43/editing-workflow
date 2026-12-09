@@ -3,11 +3,11 @@
 The warehouse is a local review room (stdlib Python, 127.0.0.1 only): one page for every client video with a frame-accurate player,
 numbered notes with drawings, versions (V1, V2, ...), footage intake and an archive of approved videos. It was written by Gabriel Gelman
 (https://github.com/GabrielGel/video-warehouse); a copy ships with this toolkit in ``tools/warehouse/`` (see NOTICE). It is OFF until
-the user turns it on. This tool (1) turns it on (``set --bundled``) or points at another copy (``set DIR``), (2) says whether it is ready,
+the user turns it OFF (``set --off``): since 2026-12-09 it is ON by default, because it is the review room the course shows. This tool (1) turns it on (``set --bundled``) or points at another copy (``set DIR``), (2) says whether it is ready,
 and (3) runs its commands with the right project root, port and state folder, so skills never guess a path:
 
-  * where: ``--repo`` / ``AVC_WAREHOUSE_REPO`` / ``~/.avc/warehouse.json`` (written by ``set``). Not turned on = not connected, which is
-    a normal state: the skills then use the notes page of ``revision-notes-handler`` (``notes_board.py``) exactly as before.
+  * where: ``--repo`` / ``AVC_WAREHOUSE_REPO`` / ``~/.avc/warehouse.json`` (written by ``set``), else the bundled copy (default ON).
+    Only ``set --off`` (or a missing bundled copy) gives "not connected": the skills then collect the notes in chat (``revision-notes-handler``).
   * state (page token, caches, ``config.json`` with the client-folder path): ``AVC_WAREHOUSE_STATE``, else ``~/.avc/warehouse-state`` for the
     bundled copy, so a toolkit update never wipes it.
   * which port: 8765 unless ``AVC_WAREHOUSE_PORT`` is set (use it when another program already holds 8765; ``serve`` then says so).
@@ -19,7 +19,7 @@ starts the local page. Compaction and deletion are buttons on the page for the u
 
 Usage:
     python tools/warehouse_link.py status [--json] [--repo DIR]
-    python tools/warehouse_link.py set --bundled | REPO_OR_warehouse.py | --remove
+    python tools/warehouse_link.py set --bundled | REPO_OR_warehouse.py | --off | --remove
     python tools/warehouse_link.py library [FOLDER | --clear]       # the user's existing client folders (read-only in the page)
     python tools/warehouse_link.py shortcut [--remove]              # a Desktop launcher (Windows)
     python tools/warehouse_link.py run [--repo DIR] -- serve|add|wait|inbox|reply|url ARGS...
@@ -47,6 +47,7 @@ DEFAULT_PORT = 8765  # override with AVC_WAREHOUSE_PORT when something else alre
 REPO_URL = "https://github.com/GabrielGel/video-warehouse.git"
 BUNDLED = TOOLKIT / "tools" / "warehouse" / "warehouse.py"  # the copy that ships with the toolkit
 BUNDLED_TOKEN = "bundled"  # the value ``set --bundled`` writes into warehouse.json
+OFF_TOKEN = "off"  # ``set --off``: the user does not want the warehouse (notes are then collected in chat)
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -76,9 +77,13 @@ def find(repo: str | None = None, home: Path | None = None) -> tuple[Path | None
         raw = json.loads(cfg.read_text(encoding="utf-8")).get("repo")
     except (OSError, ValueError, AttributeError):
         raw = None
+    if raw == OFF_TOKEN:
+        return None, "turned off by the user (`set --bundled` turns it on again)"
     if raw:
         t = tool_in(raw)
         return (t, f"{cfg}") if t else (None, f"{cfg} points at {raw}, which has no warehouse.py")
+    if BUNDLED.is_file():  # ON by default since 2026-12-09: the review room students see in the course is the warehouse
+        return BUNDLED.resolve(), "bundled (on by default)"
     return None, "not set (optional)"
 
 
@@ -157,10 +162,9 @@ def status(repo: str | None = None, home: Path | None = None, probe: bool = True
     tool, how = find(repo, home)
     if tool is None:
         return {"tool": "warehouse_link", "connected": False, "how": how, "optional": True, "bundled_available": BUNDLED.is_file(),
-                "next": ("optional. A copy ships with the toolkit: turn it on with `python tools/warehouse_link.py set --bundled`, only if the user wants it "
-                         "(INSTALL.md install-11). "
+                "next": ("the user turned it off. Turn it on again with `python tools/warehouse_link.py set --bundled` (ask first). "
                          if BUNDLED.is_file() else f"optional. To connect: `git clone {REPO_URL} <short ASCII folder>` then `python tools/warehouse_link.py set <that folder>`. ")
-                        + "Until then the notes page (notes_board.py) does the review."}
+                        + "Until then notes are collected in chat."}
     root, root_src = projects_root(tool)
     out = {"tool": "warehouse_link", "connected": True, "how": how, "bundled": is_bundled(tool), "warehouse_py": str(tool), "root": str(root),
            "root_from": root_src, "root_exists": root.is_dir(), "python_ok": sys.version_info >= (3, 10)}
@@ -180,7 +184,7 @@ def status(repo: str | None = None, home: Path | None = None, probe: bool = True
     return out
 
 
-def cmd_set(target: str, remove: bool, home: Path | None, bundled: bool = False) -> int:
+def cmd_set(target: str, remove: bool, home: Path | None, bundled: bool = False, off: bool = False) -> int:
     cfg = config_file(home)
     if remove:
         try:
@@ -188,6 +192,11 @@ def cmd_set(target: str, remove: bool, home: Path | None, bundled: bool = False)
             print(json.dumps({"status": "ok", "removed": str(cfg)}))
         except FileNotFoundError:
             print(json.dumps({"status": "ok", "removed": None, "why": "nothing was set"}))
+        return 0
+    if off:
+        cfg.parent.mkdir(parents=True, exist_ok=True)
+        cfg.write_text(json.dumps({"repo": OFF_TOKEN}) + chr(10), encoding="utf-8")
+        print(json.dumps({"status": "ok", "saved": str(cfg), "repo": OFF_TOKEN}))
         return 0
     if bundled:
         target = BUNDLED_TOKEN
@@ -285,7 +294,7 @@ def cmd_run(args: list[str], repo: str | None) -> int:
     tool, how = find(repo)
     if tool is None:
         print(json.dumps({"status": "refused", "reason": f"the warehouse is not connected ({how})",
-                          "next": "use the notes page (revision-notes-handler/scripts/notes_board.py); to connect: python tools/warehouse_link.py status"}))
+                          "next": "turn the review room on (python tools/warehouse_link.py set --bundled) or collect the notes in chat (revision-notes-handler)"}))
         return 2
     if not args:
         print(json.dumps({"status": "refused", "reason": "no warehouse command given (serve|add|wait|inbox|reply|url)"}))
@@ -316,7 +325,8 @@ def main(argv: list[str] | None = None) -> int:
     se = sub.add_parser("set")
     se.add_argument("target", nargs="?", default="")
     se.add_argument("--remove", action="store_true")
-    se.add_argument("--bundled", action="store_true", help="use the copy that ships with the toolkit (tools/warehouse/)")
+    se.add_argument("--bundled", action="store_true", help="use the copy that ships with the toolkit (tools/warehouse/); this is also the default when nothing is set")
+    se.add_argument("--off", action="store_true", help="turn the warehouse off (notes are then collected in chat)")
     se.add_argument("--home", type=Path, help=argparse.SUPPRESS)
     li = sub.add_parser("library")
     li.add_argument("folder", nargs="?", default="")
@@ -334,10 +344,10 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(rep, ensure_ascii=False, indent=2))
         return 0
     if a.cmd == "set":
-        if not a.target and not a.remove and not a.bundled:
+        if not a.target and not a.remove and not a.bundled and not a.off:
             print(json.dumps({"status": "refused", "reason": "give --bundled, the warehouse folder, or --remove"}))
             return 2
-        return cmd_set(a.target, a.remove, a.home, a.bundled)
+        return cmd_set(a.target, a.remove, a.home, a.bundled, a.off)
     if a.cmd == "library":
         return cmd_library(a.folder, a.clear, a.repo)
     if a.cmd == "shortcut":

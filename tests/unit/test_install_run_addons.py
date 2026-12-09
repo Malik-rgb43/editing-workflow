@@ -43,7 +43,7 @@ def test_asr_cpu_addon_creates_separate_env_pins_package_and_records_it(env):
     cfg = tomllib.loads((env.state / "toolkit" / "toolkit.local.toml").read_text(encoding="utf-8"))
     assert cfg["paths"]["work_root"].endswith("/work") and cfg["models"]["asr_venv"].endswith("asr-cpu")
     # nothing that looks like a model download was attempted
-    assert not [c for c in env.fake.calls if any("huggingface" in a or "ivrit" in a for a in c)]
+    assert not [c for c in env.fake.calls if c[:3] != ["uv", "pip", "install"] and any("huggingface" in a or "ivrit" in a for a in c)]  # package install ok, weights never
     env.run("uninstall", "--yes", target=None, work=False, expect=0)
     assert not (env.state / "toolkit").exists()
 
@@ -52,16 +52,19 @@ def test_model_weights_are_listed_but_never_downloaded(env):
     rc, plan = env.json("plan", "--with", "asr-cpu")
     assert any("NOT downloaded by bootstrap" in d["what"] for d in plan["downloads"])
     rc, out = env.json("apply", "--yes", "--with", "asr-cpu")
-    assert not [c for c in env.fake.calls if any("huggingface" in a for a in c)]
+    assert not [c for c in env.fake.calls if c[:3] != ["uv", "pip", "install"] and any("huggingface" in a for a in c)]  # the huggingface_hub PACKAGE is fine; weights never
 
 
-def test_blender_bridge_is_never_auto_connected(env):
+def test_blender_bridge_registers_but_never_starts_the_socket(env):
     rc, plan = env.json("plan", "--profile", "pro", "--with", "blender")
     assert not [r for r in plan["by_hand_plugins"]]  # no native plugins are offered any more
     blender = [m for m in plan["mcp"] if m["id"] == "blender-mcp"]
-    assert blender and blender[0]["register"] == "manual"  # port 9876 has no authentication: never auto-connected
+    # 2026-12-09: the client side is registered by `add --yes` (a student had to add it by hand); port 9876 still opens ONLY when the
+    # student presses Start MCP Server inside Blender, so registering it opens nothing.
+    assert blender and blender[0]["register"] == "auto" and "Start MCP Server" in (blender[0]["next_by_hand"] or "")
     rc, out = env.json("apply", "--yes", "--profile", "pro", "--with", "blender")
-    assert not [c for c in env.fake.calls if "mcp" in c and "add" in c and ("avc-blender" in c or "mcp-for-blender" in " ".join(c))]
+    reg = [c for c in env.fake.calls if "mcp" in c and "add" in c and "avc-blender" in c]
+    assert reg and "mcp-for-blender==2.5.0" in " ".join(reg[0])  # registered, pinned; nothing starts Blender or opens its port
 
 
 def test_existing_toolkit_local_toml_written_by_the_user_is_not_overwritten(env):

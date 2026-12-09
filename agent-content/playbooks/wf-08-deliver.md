@@ -32,7 +32,7 @@
 | # | Step | Who | Evidence / output |
 |---|---|---|---|
 | 1 | **Compute the source hash BEFORE rendering** (the first 12 characters of the hash of the project files the render reads): `cat hf/index.html hf/compositions/*.html hf/cues.js hf/assets/mix.wav 2>/dev/null \| sha256sum \| cut -c1-12` (pick one canonical file list and keep it in the manifest header). | agent | the hash in `STATE.md` |
-| 2 | **One command for render + mux + verify:** `hf_deliver --name <name> --sheet` under the long-job protocol (ETA line, log, heartbeat, watchdog — wf-06 §4). It strips `data-hf-id`, runs preflight, renders under the lock (`--quality delivery --browser-gpu --sdr`), applies the stale-file guard, muxes `mix.wav` (or two-pass loudnorm of the render's own audio, video copied), crops from the 1088 authoring canvas, **verifies**. | agent | the verify block |
+| 2 | **One command for render + mux + verify:** `python tools/hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report`, then `python tools/hf_deliver.py render <project>/hf --name <name> --mix assets/mix.wav` (`--mix` takes ONLY the wav that `hf_mix` wrote (never `cues.json`)) under the long-job protocol (ETA line, log, heartbeat, watchdog — wf-06 §4). It strips `data-hf-id`, runs preflight, renders under the lock (`--quality delivery --sdr`; GPU flags only via `--render-cmd`; contact sheet separately with `python tools/sheet.py`), applies the stale-file guard, muxes `mix.wav` (or two-pass loudnorm of the render's own audio, video copied), crops from the 1088 authoring canvas, **verifies**. | agent | the verify block |
 | 3 | **Run QA stage 6 on the FINAL file** (`frame_qa`, `caption_qa`, `motion_qa`, `face_center audit`, `color_check` as the type needs) and the 4-axis review **only on ranges changed since the draft**. `hf_deliver` PASS proves mux, loudness, black and edge band only. | agent | `_work/qa/final/*.json` |
 | 4 | **Aspect ratios and variants** (wf-variants): each is a **re-layout** on a copy, same cues and same mix, never a crop; hook variants remux the shared mix. | agent | one row per output |
 | 5 | **Name and place the files**; move the previous delivery to `_work/delivered/v<N>/`; `final/` holds **finals and `manifest.json` only** (drafts, segments, raw renders, QA live in `_work/`). | agent | `ls final/` |
@@ -48,7 +48,7 @@
 | fps | **30 default**; an AI-based video uses the **native fps of the takes** (usually 24); 60 only for dense motion when the source is really 60; a 60 source shown at 30 is rendered at 30 | a house default, not a universal requirement `[CONFLICT]` |
 | codec | H.264, **SDR (`--sdr` always)**, yuv420p, AAC 48 kHz 320k | an HDR source (phone, AI tool) otherwise flips the output to HEVC 10-bit and platforms show washed colours |
 | width | author **1088** and set `data-deliver-width="1080"` for 1080-wide ratios (9:16, 4:5, 1:1); not needed for 16:9 | the encoder blackened the last 8 columns at width 1080 on OM (verified 2026-09-28 on a plain composition; **re-verify per HyperFrames version**; the same defect appeared in plain FFmpeg `gbrp` chains) `[PROVEN-internal]` `[LOCAL-only]`; `hf_deliver` crops back to 1080 and its edge-band check fails if you forgot |
-| loudness | master **−14 LUFS integrated, TP ≤ −1 dBTP, measured on the FINAL file**; the mix targets −14 LUFS with TP ≤ −1.5 (AAC headroom); gate −14 ± 0.5 | **a named studio/social profile, not a verified platform requirement**; destination profiles can differ and stay configurable. Out of range: fix the mix (lower music/SFX peaks in the cue file; a sum above 0 dBFS needs a limiter first) then `hf_deliver --skip-render`; do **not** re-render and do not chase loudness inside the composition |
+| loudness | master **−14 LUFS integrated, TP ≤ −1 dBTP, measured on the FINAL file**; the mix targets −14 LUFS with TP ≤ −1.5 (AAC headroom); gate −14 ± 0.5 (`hf_deliver verify` default tolerance ±1.0 LU, `--lufs-tol`; `qa_aggregate.py` ±0.5) | **a named studio/social profile, not a verified platform requirement**; destination profiles can differ and stay configurable. Out of range: fix the mix (lower music/SFX peaks in the cue file; a sum above 0 dBFS needs a limiter first) then `python tools/hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report` and `python tools/hf_deliver.py render <project>/hf --name <name> --skip-render --mix assets/mix.wav`; do **not** re-render and do not chase loudness inside the composition |
 | length | duration within ±1 frame of the composition's declared duration | |
 | black | no segment ≥ 2 frames | intended fades/blacks are listed in the ledger as exemptions |
 | edge band | no dead right-edge band (30 sampled frames) | |
@@ -108,9 +108,9 @@ The author's table, checked 2026-09 (re-check the platform pages; the Meta place
 
 | Predicate | EVIDENCE (required field) | State rule |
 |---|---|---|
-| `hf_deliver` verify PASS on the **final** file (length ±1 f, −14 ± 0.5 LUFS, TP ≤ −1, black < 2 f, no edge band) | the verify block saved in `_work/qa/final/deliver.json` | else `fail` |
+| `hf_deliver` verify PASS on the **final** file (length ±1 f, −14 LUFS (verify default ±1.0 LU, `--lufs-tol`; `qa_aggregate.py` ±0.5), TP ≤ −1, black < 2 f, no edge band) | the verify block saved in `_work/qa/final/deliver.json` | else `fail` |
 | QA stage 6 on the final: every tool `PASS` with coverage | `_work/qa/final/*.json` | `not_run` etc. ⇒ `fail` |
-| `qa delivery` (the aggregator, TOOLS_SPEC) reports PASS and lists `unsupported`/`blocked` counts | its envelope | else `fail` (`tools/qa_delivery.py`; if it cannot run, the table here is applied by hand) |
+| `python tools/qa_delivery.py run <file>.mp4 [--captions] [--expected-duration S] --out-dir <project>/_work/qa/<ver>` reports PASS and lists `unsupported`/`blocked` counts | its envelope | else `fail` (`tools/qa_delivery.py`; if it cannot run, the table here is applied by hand) |
 | the manifest is consistent (all `from_master` equal; recorded hashes equal current hashes; no foreign file) | `manifest.json` + the check output | else `fail` |
 | `ffprobe` equals the brief | the quoted line | else `fail` |
 | exactly one final render per output this round | the timing ledger | else `warning` |
@@ -137,7 +137,7 @@ Gate record → `hf/QA.md` "Gate log". **Mux PASS ≠ release PASS.**
 
 ## 10. Tool invocations
 
-`hf_deliver --name <name> [--draft] [--sheet] [--skip-render] [--aspect …]` · `hf_mix --report` · `frame_qa` · `caption_qa` · `motion_qa` · `face_center audit` · `color_check` · `qa delivery` (planned aggregator) · `sheet` · `ffprobe` · `sha256sum` · `render_lock status|run` · `ledger`. Variants through composition variables with `hyperframes render --batch rows.json --strict-variables --sdr` are `[IDEA]` until a project has tested one variation first.
+`hf_deliver.py render <project>/hf --name <name> [--draft] [--skip-render] [--aspect …] --mix assets/mix.wav` · `hf_deliver.py verify <file>` · `hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report` · `frame_qa` · `caption_qa` · `motion_qa` · `face_center source` + `audit` · `color_check` · `qa_delivery.py run <file>.mp4 --out-dir <project>/_work/qa/<ver>` · `sheet` · `ffprobe` · `sha256sum` · `render_lock.py status` / `render_lock.py run --job <name> -- <command>` · `ledger`. Variants through composition variables with `hyperframes render --batch rows.json --strict-variables --sdr` are `[IDEA]` until a project has tested one variation first.
 
 ## 11. Per-type deltas
 

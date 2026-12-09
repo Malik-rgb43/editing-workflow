@@ -273,6 +273,7 @@ align-cpu = [
 ]
 asr-cpu = [
     { name = "faster-whisper" },
+    { name = "huggingface-hub" },
 ]
 audio = [
     { name = "pyloudnorm" },
@@ -300,6 +301,7 @@ dev = [
 requires-dist = [
     { name = "faster-whisper", marker = "extra == 'asr-cpu'", specifier = ">=1.2" },
     { name = "huggingface-hub", marker = "extra == 'align-cpu'", specifier = ">=0.25" },
+    { name = "huggingface-hub", marker = "extra == 'asr-cpu'", specifier = ">=0.25" },
     { name = "matplotlib", marker = "extra == 'plots'", specifier = ">=3.9" },
     { name = "numba", marker = "extra == 'matte-ort'", specifier = ">=0.60" },
     { name = "numpy", specifier = ">=2.0" },

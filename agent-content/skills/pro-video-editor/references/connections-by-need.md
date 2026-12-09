@@ -6,7 +6,7 @@ Presence comes from Step 0 (`_work/connections.json` + your own tool list); a li
 
 | Need | Connected route (if the student has it) | Free / local fallback |
 |---|---|---|
-| Stock footage and photos | Pexels API (free tier; licence row per file) | the student's own footage, `assets/` |
+| Stock footage and photos | Pixabay API or Pexels API (free; Pexels paused new keys 2026-12; licence row per file) | the student's own footage, `assets/` |
 | Icons and real logos | Iconify MCP (brand logos only with permission for ads) | hand-drawn SVG |
 | UI components, cards, effects | shadcn registries (free); 21st.dev Magic MCP (account) | toolkit blocks, hand-built |
 | 3D objects and scenes | Blender (CLI headless or Blender MCP). Blender missing and the video needs 3D: ask ONE yes/no, "Blender is where the 3D is built; about 350 MB, free; install it?", then `install/bootstrap.py add blender --yes --install-missing` | a 2.5D move on a still |

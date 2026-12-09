@@ -60,7 +60,7 @@ Load when building or editing the ledger. Canonical rules live in the shared tec
 | timing / transition | `sheet` strip over the range + `frame_qa` |
 | colour | 5x5 median pixel sample against the hex |
 | captions | `caption_qa`, caption rail above the limit |
-| sound | `hf_mix --report`, loudness measured on the final file |
+| sound | `python tools/hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report`, loudness measured on the final file |
 | text / CTA / file name | grep the HTML, OCR the frame, `ls` the final folder |
 `not_run` never counts as ok.
 

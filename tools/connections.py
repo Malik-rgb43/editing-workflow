@@ -40,7 +40,7 @@ CATALOG = ROOT / "integrations" / "catalog.toml"
 JOBS = {
     "render and core": ["ffmpeg", "ffprobe", "node", "npm", "uv", "hyperframes", "git"],
     "reference capture and preview QA": ["playwright", "yt-dlp", "gemini-vision"],
-    "real assets: stock, icons, logos, UI": ["pexels", "iconify", "shadcn", "magic-21st"],
+    "real assets: stock, icons, logos, UI": ["pexels", "pixabay", "iconify", "shadcn", "magic-21st"],
     "3D": ["blender", "blender-mcp", "tripo"],
     "generated stills, video, voice, music (paid, paid-spend-gate)": ["higgsfield", "higgsfield-cli", "elevenlabs"],
     "speech and cutout (local)": ["faster-whisper", "ivrit-ct2", "matte-fast"],

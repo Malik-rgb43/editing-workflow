@@ -23,7 +23,7 @@ def test_names_agree_between_plugin_marketplace_and_installer():
     assert entry["source"] == "./"
     src = (REPO / "install" / "bootstrap.py").read_text(encoding="utf-8")
     assert 'PLUGIN_ID = "%s@%s"' % (PLUGIN["name"], MARKET["name"]) in src
-    assert re.search(r'PLUGIN_SOURCE = "GabrielGel/editing-workflow"', src)
+    assert re.search(r'PLUGIN_SOURCE = "Malik-rgb43/editing-workflow"', src)
 
 
 def test_plugin_version_matches_the_release_manifest():

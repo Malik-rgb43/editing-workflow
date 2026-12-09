@@ -66,7 +66,7 @@ def now() -> str:
 
 
 def tc(t: float | None) -> str:
-    """Seconds -> m:ss.cc, the form the player shows; None -> 'general' (same as notes_board)."""
+    """Seconds -> m:ss.cc, the form the player shows; None -> 'general' (the form the review page shows)."""
     if t is None:
         return "general"
     cs = int(round(t * 100))
@@ -75,7 +75,7 @@ def tc(t: float | None) -> str:
 
 
 def strip_times(t: float | None, end: float | None, duration: float | None) -> list[float]:
-    """Frame-strip times per note, identical to notes_board (G2: +-1 s around a point, the range plus 0.5 s each side)."""
+    """Frame-strip times per note, (G2: +-1 s around a point, the range plus 0.5 s each side)."""
     if t is None:
         return []
     a, b = (t - 1.0, t + 1.0) if end is None else (t - 0.5, end + 0.5)
@@ -810,7 +810,13 @@ def make_handler(root: Path, token: str, port_ref: list):
                     inside = tgt.exists() and (tgt.resolve().is_relative_to(root.resolve()) or bool(lr and tgt.resolve().is_relative_to(lr.resolve())))
                     if not inside:
                         return self._json(400, {"error": "הקובץ לא נמצא"})
-                    subprocess.Popen(["explorer", "/select," + str(tgt.resolve())] if tgt.is_file() else ["explorer", str(tgt.resolve())])
+                    t = str(tgt.resolve())
+                    if os.name == "nt":
+                        subprocess.Popen(["explorer", "/select," + t] if tgt.is_file() else ["explorer", t])
+                    elif sys.platform == "darwin":
+                        subprocess.Popen(["open", "-R", t] if tgt.is_file() else ["open", t])  # Finder (macOS)
+                    else:
+                        subprocess.Popen(["xdg-open", str(tgt.resolve().parent if tgt.is_file() else tgt.resolve())])
                     return self._json(200, {"ok": True})
                 if parts == ["api", "duplicates"]:
                     return self._json(200, ingest.find_duplicates(incoming, find_projects(root)))
@@ -932,8 +938,9 @@ def make_handler(root: Path, token: str, port_ref: list):
                             doc = send_round(proj, st, body.get("version"), approved=(op == "approve"))
                         except ValueError as e:
                             return self._json(400, {"error": str(e)})
+                        listening = claude_listening(proj)  # read BEFORE wait() sees the round and stops beating
                         save_state(proj, st)
-                        return self._json(200, {"ok": True, "round": doc["round"], "state": st})
+                        return self._json(200, {"ok": True, "round": doc["round"], "state": st, "claude_listening": listening})
                 return self._json(404, {"error": "not found"})
             except KeyError:
                 return self._json(404, {"error": "no such project"})
@@ -1071,15 +1078,39 @@ def round_report(proj: Path, rounds: list[dict]) -> dict:
 def cmd_wait(proj: Path, timeout: float) -> int:
     """Block until a round the agent has not read exists (one sent while nobody waited is returned at once)."""
     t0 = time.time()
-    while time.time() - t0 < timeout:
-        st = load_state(proj)
-        rounds = unseen_rounds(st)
-        if rounds:
-            print(json.dumps(round_report(proj, rounds), ensure_ascii=False, indent=2), flush=True)
-            return 0
-        time.sleep(1.5)
-    print(json.dumps({"status": "timeout", "reason": f"nothing was sent within {timeout:.0f} s"}, ensure_ascii=False))
-    return 3
+    beat = listening_file(proj)
+    try:
+        while time.time() - t0 < timeout:
+            try:
+                beat.parent.mkdir(parents=True, exist_ok=True)
+                beat.write_text(now(), encoding="utf-8")  # heartbeat: the page tells the user that the chat receives the notes by itself
+            except OSError:
+                pass
+            st = load_state(proj)
+            rounds = unseen_rounds(st)
+            if rounds:
+                print(json.dumps(round_report(proj, rounds), ensure_ascii=False, indent=2), flush=True)
+                return 0
+            time.sleep(1.5)
+        print(json.dumps({"status": "timeout", "reason": f"nothing was sent within {timeout:.0f} s"}, ensure_ascii=False))
+        return 3
+    finally:
+        try:
+            beat.unlink()
+        except OSError:
+            pass
+
+
+def listening_file(proj: Path) -> Path:
+    return proj / "review" / ".claude-listening"
+
+
+def claude_listening(proj: Path) -> bool:
+    """True while a `wait` for this project runs (heartbeat newer than 10 s): what is sent reaches the chat by itself."""
+    try:
+        return time.time() - listening_file(proj).stat().st_mtime < 10
+    except OSError:
+        return False
 
 
 def cmd_inbox(root: Path) -> int:

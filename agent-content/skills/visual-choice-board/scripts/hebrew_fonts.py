@@ -44,6 +44,15 @@ FALLBACK = {"serif": "serif", "hand": "cursive"}
 LETTERS = "ABCDEFGHIJKL"
 
 
+
+def _rel(path, start) -> str:
+    """A path relative to the spec when possible; an absolute one when the two sit on different Windows drives (relpath then raises)."""
+    import os
+    try:
+        return Path(os.path.relpath(path, start)).as_posix()
+    except ValueError:
+        return Path(path).resolve().as_posix()
+
 def load() -> dict:
     return json.loads(CATALOGUE.read_text(encoding="utf-8"))
 
@@ -183,7 +192,7 @@ def spec(fams: list[dict], to: Path, text: str, out: Path, keyword: str | None, 
         if not font.is_file() or not lic.is_file():
             missing.append(f["family"])
             continue
-        rel = Path(__import__("os").path.relpath(font, out.parent)).as_posix()
+        rel = _rel(font, out.parent)
         options.append({"id": LETTERS[i], "label": f"{f['family']} · {f['he'] if lang == 'he' else f['style']}", "family": f["family"],
                         "weight": f["weight"], "fallback": FALLBACK.get(f["style"], "sans-serif"), "font_file": rel,
                         "license": f"SIL Open Font License 1.1 - {f['family']}, github.com/google/fonts/{f['dir']}/OFL.txt (copy saved beside the font)"})
@@ -193,7 +202,7 @@ def spec(fams: list[dict], to: Path, text: str, out: Path, keyword: str | None, 
         if not x["font"].is_file() or not x["licence"].is_file():
             raise SystemExit(f"hebrew_fonts: --font {x['family']}: the font file and its licence file must both exist")
         lic = x["licence"].read_text(encoding="utf-8", errors="replace").strip().splitlines()
-        rel = Path(__import__("os").path.relpath(x["font"].resolve(), out.parent.resolve())).as_posix()
+        rel = _rel(x["font"].resolve(), out.parent.resolve())
         options.append({"id": LETTERS[len(options)], "label": x["family"], "family": x["family"], "weight": 700, "fallback": "sans-serif",
                         "font_file": rel, "license": f"{lic[0] if lic else 'licence'} - {x['licence'].name} (copy beside the font)"})
     sp = {"schema_version": 1, "project": project, "title": title, "lang": lang, "text": text,
@@ -203,7 +212,7 @@ def spec(fams: list[dict], to: Path, text: str, out: Path, keyword: str | None, 
     if still:
         if not Path(still).is_file():
             raise SystemExit(f"hebrew_fonts: no still at {still}")
-        sp["still"] = Path(__import__("os").path.relpath(Path(still), out.parent)).as_posix()
+        sp["still"] = _rel(Path(still), out.parent)
     if keyword:
         sp["keyword"] = keyword
     out.parent.mkdir(parents=True, exist_ok=True)

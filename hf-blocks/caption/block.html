@@ -6,7 +6,7 @@
   {"id":"size","type":"number","label":"Font size in px","default":88},
   {"id":"karaoke","type":"boolean","label":"Light up every word as it is spoken (off by default: emphasis on every word reads as auto-captions)","default":false},
   {"id":"stress","type":"string","label":"Words to emphasise in the accent colour, comma separated (only the words that carry the point; empty = none)","default":""},
-  {"id":"bottom","type":"number","label":"Distance of the caption block from the bottom edge, px","default":340},
+  {"id":"bottom","type":"number","label":"Distance of the caption block from the bottom edge, px (470 on 1080x1920 = the toolkit caption rail: bottom edge at y 1450)","default":470},
   {"id":"duration","type":"number","label":"Seconds the block lasts (must match the host data-duration)","default":3}
 ]'>
   <head>
@@ -16,8 +16,8 @@
          The font comes from the page: define @font-face in the host page and set --hfb-font (a file in hf/fonts/, never a font by name).
          palette = CSS variables set on the host page: --hfb-fg, --hfb-accent, --hfb-caption-bg */
       #caption { position: absolute; inset: 0; overflow: hidden; font-family: var(--hfb-font, sans-serif); }
-      #caption .cp-chunk { position: absolute; left: 70px; right: 70px; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 26px; opacity: 0; padding: 14px 30px; border-radius: 28px; background: var(--hfb-caption-bg, rgba(0, 0, 0, 0.55)); }
-      #caption .cp-word { position: relative; display: inline-block; font-weight: 800; color: var(--hfb-fg, #ffffff); unicode-bidi: plaintext; }
+      #caption .cp-chunk { position: absolute; left: 140px; right: 192px; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 26px; opacity: 0; padding: 14px 30px; border-radius: 28px; background: var(--hfb-caption-bg, rgba(0, 0, 0, 0.55)); }
+      #caption .cp-word { position: relative; display: inline-block; white-space: nowrap; font-weight: 800; color: var(--hfb-fg, #ffffff); unicode-bidi: plaintext; }
       #caption .cp-hl { position: absolute; left: 0; top: 0; color: var(--hfb-accent, #facc15); opacity: 0; white-space: nowrap; }
     </style>
   </head>
@@ -27,7 +27,7 @@
         (function () {
           var v = window.__hyperframes.getVariables();
           var D = Math.max(0.5, Number(v.duration) || 3);
-          var size = Number(v.size) || 88, bottom = Number(v.bottom) || 340, n = Math.max(1, Math.round(Number(v.chunk) || 3));
+          var size = Number(v.size) || 88, bottom = Number(v.bottom) || 470, n = Math.max(1, Math.round(Number(v.chunk) || 3));
           var rtl = v.rtl === true || v.rtl === "true";
           var karaoke = v.karaoke === true || v.karaoke === "true";
           var norm = function (x) { return String(x).replace(/[.,!?;:"'״׳()\[\]…]+/g, "").toLowerCase(); };
@@ -36,6 +36,14 @@
           try { words = JSON.parse(v.words); } catch (e) { words = []; }
           words = (Array.isArray(words) ? words : []).filter(function (w) { return w && typeof w.w === "string" && isFinite(w.start) && isFinite(w.end); })
             .map(function (w) { return { w: w.w, start: Math.max(0, +w.start), end: Math.max(+w.start, +w.end) }; });
+          // Hebrew prefix with a maqaf/hyphen ("ב-", "ו-", "ל-", "ה-" ...) never ends a line or a chunk: glue it to the next word with a no-break hyphen
+          var PREFIX = /^(?:[ובכלמשה]|[ובכלמשה][ובכלמשה])?[-־‑]$|[-־‑]$/;
+          for (var gi = 0; gi < words.length - 1; gi++) {
+            if (PREFIX.test(words[gi].w)) {
+              words[gi] = { w: words[gi].w.replace(/[-־]$/, "‑") + words[gi + 1].w, start: words[gi].start, end: words[gi + 1].end };
+              words.splice(gi + 1, 1); gi--;
+            } else { words[gi].w = words[gi].w.replace(/^([ובכלמשה]{1,2})-(?=\S)/, "$1‑"); }
+          }
           var root = document.getElementById("caption");
           // designer curves (cubic-bezier, the motion kit's kit.* values): a curve per move, never a named preset
           var BZ = function (x1, y1, x2, y2) { var cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;

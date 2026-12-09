@@ -40,13 +40,13 @@ The 17 cps / 42 character numbers come from a different project's `caption_logic
 | IG/FB feed 4:5 | 1080x1350 | 54 | 54 | 54 | 54 |
 | 1:1 | 1080x1080 | 54 | 54 | 54 | 54 |
 | 16:9 | 1920x1080 | 54 | 162 | 96 | 96 |
-On 9:16 there are two zones: KEY TEXT (headline, CTA, logo, price) top 300, bottom edge y <= 1248, left 140, right 192; the CAPTION BAND may sit lower but its bottom edge is never below y 1450. Captions at y ~1760 were hidden by the app UI in a project. A Hebrew-UI TikTok may move the action column to the left: keep 140 px on both sides for an Israeli audience (unverified). Each ratio is re-laid out, not cropped.
+On 9:16 there are two zones: KEY TEXT (headline, CTA, logo, price) top 300, bottom edge y <= 1248, left 140, right 192; the CAPTION BAND may sit lower but its bottom edge is never below y 1450. The toolkit's caption rail (bottom edge <= y 1450 on 1080x1920, sides >= 140 px) overrides HyperFrames' own bottom caption band (its docs give captions the bottom ~17 % of the frame). Captions at y ~1760 were hidden by the app UI in a project. A Hebrew-UI TikTok may move the action column to the left: keep 140 px on both sides for an Israeli audience (unverified). Each ratio is re-laid out, not cropped.
 
 ## 5. Caption QA (what each tool proves and does not)
 | Tool | Proves | Does not prove |
 |---|---|---|
 | `scripts/caption_lint.py` on `captions.json` | the PLAN: dwell, exit, overlap, lead, rail, bidi controls, keyword look-alike record, animation unit | rendered pixels |
-| `caption_qa <video> --band <top>:1450 [--x ...] [--drop 0.85]` | frames where caption text vanishes in ONE frame (bright-pixel count in the band falls > 85 % between consecutive frames while the previous had > 900 text px) | abrupt APPEARANCE; two overlapping plates; coloured/dark text; aspect/fps other than 1080x1920 @ 30 fps in the original (E04: missing input exited 0; f25 at 25 fps printed as 0.83 s) |
+| `caption_qa.py <video> [--roi x0,y0,x1,y1] [--luma 200]` and `caption_qa.py --cues <boxes json> --rail-bottom 1450` | frames where caption text vanishes in ONE frame (bright-pixel count in the band falls > 85 % between consecutive frames while the previous had > 900 text px) | abrupt APPEARANCE; two overlapping plates; coloured/dark text; aspect/fps other than 1080x1920 @ 30 fps in the original (E04: missing input exited 0; f25 at 25 fps printed as 0.83 s) |
 | `hf_preflight` | root `dir=rtl`, captions below y 1450 (warning W), stale timing | alternative syntax can bypass the regexes |
 | `frame_qa` | black/pop/flash/hold over all frames | caption semantics |
 | snapshot at keyword frames | the font loaded; look-alikes at full size | motion |

@@ -13,7 +13,7 @@ Load when: the user talks like a video editor from a timeline editor (Premiere, 
 | keyframes, easing, graph editor / קיפריימים, איזינג | motion over time | `pro-video-editor` | GSAP tweens on one paused timeline; `pro-video-editor/references/render-traps.md` |
 | transition, light leak, film burn, flash / טרנזישן, שריפת פילם | the join between two shots | `pro-video-editor` that owns the video | the `film-burn` block, or a hard cut; transitions are `check` points in `analyze` |
 | B-roll, stock, cutaway, overlay footage / ב-רול, חומרי גלם משלימים | footage that covers the speaker | `pro-video-editor` that owns the video | chosen by the meaning of the sentence; real footage first, generation only through `paid-spend-gate` |
-| sound design, SFX, music bed, ducking, loudness, LUFS / סאונד, מוזיקה, דאקינג | the audio mix | `render-qa-delivery` | `hf_mix --report`, loudness on the final file |
+| sound design, SFX, music bed, ducking, loudness, LUFS / סאונד, מוזיקה, דאקינג | the audio mix | `render-qa-delivery` | `hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report`, loudness on the final file |
 | export, render queue, H.264, preset, proxy / ייצוא, רנדר | the final file | `render-qa-delivery` | studio preview first, range renders, ONE full render, every-frame QA |
 | client notes, "revision 2", "change request" / הערות לקוח, תיקונים | changes to a draft | `revision-notes-handler` | patch, re-verify only what changed |
 | markers, cue sheet, timeline notes / מרקרים | named moments | the owner of the video | cues in `PROMPT.md` and in the composition (`data-start`) |

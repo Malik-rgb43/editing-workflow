@@ -39,6 +39,7 @@ def isolated(tmp_path, monkeypatch):
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setattr(wl, "config_file", lambda h=None: home / ".avc" / "warehouse.json")
+    monkeypatch.setenv("AVC_WAREHOUSE_STATE", str(tmp_path / "wh-state"))  # never the user's real warehouse state (the bundled copy is ON by default)
     return home
 
 
@@ -48,6 +49,13 @@ def fake_repo(tmp_path):
     d.mkdir(parents=True)
     (d / "warehouse.py").write_text(STUB, encoding="utf-8")
     return tmp_path / "wh"
+
+
+def turned_off() -> None:
+    """The user said no to the warehouse (`set --off`): the only way it is not connected since it became ON by default (2026-12-09)."""
+    cfg = wl.config_file()
+    cfg.parent.mkdir(parents=True, exist_ok=True)
+    cfg.write_text(json.dumps({"repo": "off"}), encoding="utf-8")
 
 
 def free_port() -> int:
@@ -64,9 +72,10 @@ def test_find_accepts_repo_folder_warehouse_folder_and_file(fake_repo):
 
 
 def test_find_order_flag_env_config_and_not_connected(fake_repo, monkeypatch, isolated):
-    assert wl.find() == (None, "not set (optional)")
+    assert wl.find() == (wl.BUNDLED.resolve(), "bundled (on by default)")
+    turned_off()
+    assert wl.find()[0] is None and "turned off" in wl.find()[1]
     cfg = wl.config_file()
-    cfg.parent.mkdir(parents=True)
     cfg.write_text(json.dumps({"repo": str(fake_repo)}), encoding="utf-8")
     tool, how = wl.find()
     assert tool and tool.name == "warehouse.py" and str(cfg) in how
@@ -91,9 +100,10 @@ def test_set_checks_the_warehouse_then_saves_and_remove_undoes_it(fake_repo, mon
 
 
 def test_status_not_connected_is_a_normal_state_with_the_way_to_connect():
+    turned_off()
     st = wl.status()
     assert st["connected"] is False and st["optional"] is True
-    assert st["bundled_available"] is True and "set --bundled" in st["next"] and "notes_board.py" in st["next"]
+    assert st["bundled_available"] is True and "set --bundled" in st["next"] and "in chat" in st["next"]
 
 
 def test_status_connected_reports_root_waiting_and_port(fake_repo, tmp_path, monkeypatch):
@@ -140,9 +150,10 @@ def test_run_passes_arguments_root_toolkit_and_port_and_returns_the_exit_code(fa
 
 
 def test_run_refuses_when_not_connected_or_without_a_command(fake_repo, monkeypatch, capsys):
+    turned_off()
     assert wl.cmd_run(["inbox"], None) == 2
     out = json.loads(capsys.readouterr().out)
-    assert out["status"] == "refused" and "notes_board.py" in out["next"]
+    assert out["status"] == "refused" and "set --bundled" in out["next"]
     monkeypatch.setenv("AVC_WAREHOUSE_REPO", str(fake_repo))
     assert wl.cmd_run([], None) == 2
 
@@ -158,9 +169,10 @@ def test_cli_status_is_json_and_exit_0_even_when_not_connected():
 def test_connections_report_has_the_warehouse_row(fake_repo, tmp_path, monkeypatch):
     home = tmp_path / "h2"
     home.mkdir()
+    turned_off()
     rep = cn.report(tmp_path, home=home, entries=[])
     row = next(r for g in rep["groups"].values() for r in g if r["id"] == "warehouse")
-    assert row["present"] is False and "optional" in row["how"]
+    assert row["present"] is False and "turned off" in row["how"]
     monkeypatch.setenv("AVC_WAREHOUSE_REPO", str(fake_repo))
     row = next(r for g in cn.report(tmp_path, home=home, entries=[])["groups"].values() for r in g if r["id"] == "warehouse")
     assert row["present"] is True and "warehouse.py" in row["how"]
@@ -186,9 +198,10 @@ def test_session_hint_lists_waiting_notes_and_is_silent_otherwise(fake_repo, tmp
 
 # ---- the copy that ships in tools/warehouse/ ---------------------------------------------------------------
 
-def test_bundled_copy_ships_and_is_off_until_set(tmp_path, monkeypatch, capsys):
+def test_bundled_copy_ships_on_by_default_and_turns_off(tmp_path, monkeypatch, capsys):
     assert wl.BUNDLED.is_file() and wl.BUNDLED.parent.name == "warehouse"
-    assert wl.find() == (None, "not set (optional)")  # shipping is not turning on
+    assert wl.find()[0] == wl.BUNDLED.resolve()  # the course's review room is the warehouse: on unless the user says no
+    assert wl.cmd_set("", False, None, off=True) == 0 and wl.find()[0] is None
     monkeypatch.setenv("AVC_WAREHOUSE_STATE", str(tmp_path / "state"))
     assert wl.cmd_set("", False, None, bundled=True) == 0  # runs the page's real --self-check
     assert json.loads(wl.config_file().read_text(encoding="utf-8")) == {"repo": "bundled"}
@@ -197,7 +210,7 @@ def test_bundled_copy_ships_and_is_off_until_set(tmp_path, monkeypatch, capsys):
     st = wl.status(probe=False)
     assert st["connected"] and st["bundled"] is True and st["state_dir"] == str(tmp_path / "state")
     assert wl.child_env(tool)["AVC_WAREHOUSE_STATE"] == str(tmp_path / "state")
-    assert wl.cmd_set("", True, None) == 0 and wl.find()[0] is None
+    assert wl.cmd_set("", True, None) == 0 and wl.find()[0] == wl.BUNDLED.resolve()  # removing the setting = back to the default
 
 
 def test_bundled_state_and_projects_stay_outside_the_toolkit_copy(isolated, monkeypatch):
@@ -225,6 +238,7 @@ def test_library_writes_only_the_warehouses_config_and_refuses_a_missing_folder(
 
 
 def test_library_needs_the_warehouse_turned_on(capsys):
+    turned_off()
     assert wl.cmd_library(".", False, None) == 2
     assert "not turned on" in capsys.readouterr().out
 

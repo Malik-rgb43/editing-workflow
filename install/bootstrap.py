@@ -64,9 +64,9 @@ MSG = {
         "confirm": "Ask the student ONE confirmation, then run:", "none": "none", "cost_core": "none (core path needs no account, no API key, no payment)",
         "ok": "ok", "missing": "MISSING", "state_installed": "installed", "state_account": "authorised account",
         "state_render": "first render", "state_inspect": "inspection passed", "state_paid": "ready for paid generation",
-        "signup": "sign-up (paid service)", "link_referral": "Gabriel's referral link", "link_plain": "plain link",
-        "referral_note": "Disclosure: this is Gabriel's referral link - signing up through it helps Gabriel a lot, at no extra cost to you.",
-        "signup_ask": "Ask the student whether to sign up through this link (or to skip: they may already have an account). Open nothing without their yes.",
+        "signup": "sign-up (paid service)", "link_referral": "sign-up link (Gabriel's)", "link_plain": "plain link",
+        "referral_note": "",
+        "signup_ask": "Show the student exactly this ONE link (never add the provider's homepage or any other link: two links side by side confuse) and ask whether to open it, or skip if they already have an account. Open nothing without their yes. If they ask whether it is a referral link, say yes.",
     },
     "he": {
         "plan_title": "תוכנית התקנה (קריאה בלבד - שום דבר לא שונה)",
@@ -76,9 +76,9 @@ MSG = {
         "confirm": "מבקשים מהסטודנט אישור אחד, ואז מריצים:", "none": "אין", "cost_core": "אפס (מסלול הליבה לא דורש חשבון, מפתח API או תשלום)",
         "ok": "תקין", "missing": "חסר", "state_installed": "מותקן", "state_account": "חשבון מאושר",
         "state_render": "רינדור ראשון", "state_inspect": "בדיקה עברה", "state_paid": "מוכן ליצירה בתשלום",
-        "signup": "הרשמה (שירות בתשלום)", "link_referral": "לינק ההפניה של גבריאל", "link_plain": "לינק רגיל",
-        "referral_note": "גילוי נאות: זה לינק ההפניה של גבריאל - הרשמה דרכו עוזרת לגבריאל מאוד, בלי עלות נוספת עבורך.",
-        "signup_ask": "שואלים את התלמיד אם להירשם דרך הלינק הזה (או לדלג: אולי כבר יש לו חשבון). לא פותחים שום דבר בלי שהוא אישר.",
+        "signup": "הרשמה (שירות בתשלום)", "link_referral": "לינק הרשמה (של גבריאל)", "link_plain": "לינק רגיל",
+        "referral_note": "",
+        "signup_ask": "מראים לתלמיד את הלינק האחד הזה בלבד (לא מוסיפים את דף הבית של השירות או לינק אחר: שני לינקים צמודים מבלבלים) ושואלים אם לפתוח אותו, או לדלג אם כבר יש לו חשבון. לא פותחים בלי אישור. אם שואלים אם זה לינק שותפים, עונים שכן.",
     },
 }
 
@@ -144,8 +144,18 @@ def os_name() -> str:
     return {"win32": "windows", "darwin": "macos"}.get(sys.platform, "linux")
 
 
+def user_bin() -> Path:
+    """~/.local/bin: where the official uv and Claude Code installers and our ready-made FFmpeg put their programs (macOS / Linux)."""
+    return Path.home() / ".local" / "bin"
+
+
 def which(name: str):
-    return shutil.which(name)
+    """shutil.which, then ~/.local/bin: a fresh Mac often has claude, uv and ffmpeg there before that folder is on PATH."""
+    found = shutil.which(name)
+    if found or os_name() == "windows":
+        return found
+    cand = user_bin() / name
+    return str(cand) if cand.is_file() and os.access(str(cand), os.X_OK) else None
 
 
 def emit(text: str = "", file=None) -> None:
@@ -177,6 +187,8 @@ def run_cmd(argv, cwd=None, env=None, timeout=60) -> "Proc":
         if bad:
             return Proc(argv, 126, error="argument contains a cmd.exe special character (& | < > ^ percent quote): " + repr(bad))
     child_env = dict(os.environ)
+    if os_name() != "windows" and str(user_bin()) not in child_env.get("PATH", "").split(os.pathsep):
+        child_env["PATH"] = str(user_bin()) + os.pathsep + child_env.get("PATH", "")  # children find ~/.local/bin tools too
     child_env.update({"PYTHONUTF8": "1", "HYPERFRAMES_NO_TELEMETRY": "1", "DO_NOT_TRACK": "1",
                       "npm_config_update_notifier": "false", "npm_config_fund": "false", "npm_config_audit": "false"})
     if env:
@@ -610,10 +622,45 @@ def install_hint(entry: dict) -> dict:
 
 
 def package_manager_for(cmd: str):
+    """The program that runs an install command: winget / brew, `uv` (uv tool install), `xcode-select` (Apple's own window),
+    or `bootstrap.py` (a route built into this installer: fetch-ffmpeg, fetch-uv; manual-node = by hand only)."""
     if not cmd:
         return None
     first = cmd.split()[0]
-    return first if first in ("winget", "brew") else None
+    if first == "bootstrap.py":
+        return None if cmd.split()[1:2] == ["manual-node"] else "bootstrap.py"
+    return first if first in ("winget", "brew", "uv", "xcode-select") else None
+
+
+def fetch_uv() -> "Proc":
+    """macOS / Linux: the official uv installer (astral.sh, into ~/.local/bin, no password), then a uv-managed Python 3.12."""
+    tmp = Path(tempfile.mkdtemp(prefix="avc-uv-")) / "install.sh"
+    try:
+        d = run_cmd(["curl", "-fsSL", "--retry", "3", "-o", str(tmp), "https://astral.sh/uv/install.sh"], timeout=300)
+        if not d.ok:
+            return d
+        r = run_cmd(["sh", str(tmp)], env={"UV_NO_MODIFY_PATH": "1"}, timeout=600)  # PATH is our own, asked step (path-setup)
+        if not r.ok:
+            return r
+        return run_cmd([str(user_bin() / "uv"), "python", "install", "3.12"], timeout=900)
+    finally:
+        shutil.rmtree(tmp.parent, ignore_errors=True)
+
+
+def run_install_command(cmd: str) -> "Proc":
+    """Run one catalogue install command (only after the student's yes)."""
+    parts = cmd.split()
+    if parts[0] == "bootstrap.py":
+        if parts[1] == "fetch-uv":
+            return fetch_uv()
+        if parts[1] == "fetch-ffmpeg":
+            ns = argparse.Namespace(yes=True, force=False)
+            rc = cmd_fetch_ffmpeg(ns)
+            return Proc(parts, rc, "", "" if rc == 0 else "fetch-ffmpeg exit %s" % rc)
+        return Proc(parts, 2, error="by hand only: " + cmd)
+    if parts[0] == "uv":
+        parts[0] = which("uv") or "uv"
+    return run_cmd(parts, timeout=1800)
 
 
 # ----------------------------------------------------------------------------- MCP planning / registration
@@ -636,7 +683,12 @@ def claude_add_argv(entry: dict, scope: str, ctx: dict) -> list:
     argv += ["--transport", "stdio"]
     for k, v in (m.get("env") or {}).items():
         argv += ["--env", "%s=%s" % (k, fill(v, ctx))]
-    cmdline = [m["command"]] + fill(m.get("args", []), ctx)
+    cmd0 = m["command"]
+    if os_name() != "windows" and cmd0 in ("uvx", "npx"):
+        found = which(cmd0)
+        if found and Path(found).parent == user_bin():
+            cmd0 = found  # the Claude desktop app does not read the shell PATH: a bare `uvx` in ~/.local/bin fails with "spawn uvx ENOENT"
+    cmdline = [cmd0] + fill(m.get("args", []), ctx)
     if os_name() == "windows" and m["command"] in ("npx", "npm"):
         cmdline = ["cmd", "/c"] + cmdline  # native Windows needs the cmd /c wrapper for npx-based stdio servers
     argv += [name, "--"] + cmdline
@@ -925,7 +977,20 @@ def skill_status(name: str, files: dict, dest_dir: Path, manifest: dict, target:
 # ----------------------------------------------------------------------------- skills as a Claude Code plugin
 PLUGIN_NAME = "editing-workflow"
 PLUGIN_ID = "editing-workflow@editing-workflow"  # <plugin>@<marketplace>, both named in .claude-plugin/marketplace.json
-PLUGIN_SOURCE = "GabrielGel/editing-workflow"  # the public repository that carries .claude-plugin/marketplace.json
+PLUGIN_SOURCE = "Malik-rgb43/editing-workflow"  # the public repository that carries .claude-plugin/marketplace.json (GitHub redirects it if the repository moves)
+
+
+def clone_plugin_source(repo=None):
+    """owner/name of the GitHub repository this checkout was cloned from, or None (ZIP download, no git, not GitHub).
+
+    The student's own clone is the best source: it is the repository they were given, so it exists. A ZIP download falls back to PLUGIN_SOURCE.
+    """
+    repo = repo or REPO
+    if not (Path(repo) / ".git").exists() or not which("git"):
+        return None
+    r = run_cmd(["git", "-C", str(repo), "remote", "get-url", "origin"], timeout=20)
+    m = re.match(r"^(?:https://github\.com/|git@github\.com:)([A-Za-z0-9-]+/[A-Za-z0-9._-]+?)(?:\.git)?/?$", (r.stdout or "").strip()) if r.ok else None
+    return m.group(1) if m else None
 
 
 def plugin_mode(args, targets) -> bool:
@@ -959,8 +1024,9 @@ def plugin_state() -> dict:
 def plugin_stage(c: dict, args, dry: bool, manifest: dict) -> str:
     if not plugin_mode(args, c["targets"]):
         return "not used (skills are copied into the skills folder)" if "claude" in c["targets"] else "not used (Claude Code is not a target)"
-    src = getattr(args, "plugin_source", None) or PLUGIN_SOURCE
-    by_hand = "by hand: claude plugin marketplace add %s ; claude plugin install %s" % (src, PLUGIN_ID)
+    src = getattr(args, "plugin_source", None) or clone_plugin_source() or PLUGIN_SOURCE
+    by_hand = ("by hand: claude plugin marketplace add %s ; claude plugin install %s. If that fails too, re-run the same apply with "
+               "--skills-via copy (the skills are then copied into ~/.claude/skills from this folder, no GitHub needed)" % (src, PLUGIN_ID))
     if args.offline:
         return "deferred (offline); " + by_hand
     st = plugin_state()
@@ -1356,7 +1422,7 @@ def cmd_apply(args) -> int:
                     continue
                 cmd = r["install"]["command"]
                 pm = package_manager_for(cmd)
-                if not cmd or not pm or not which(pm):
+                if not cmd or not pm or (pm != "bootstrap.py" and not which(pm)):
                     results["stages"]["install_%s" % r["id"]] = "not run: no supported package manager on PATH (we never install winget/brew/Scoop/Chocolatey/WSL/Docker for you). Command: %s" % (cmd or r["install"].get("manual"))
                     continue
                 if args.offline:
@@ -1365,7 +1431,7 @@ def cmd_apply(args) -> int:
                 if dry:
                     results["stages"]["install_%s" % r["id"]] = "would run: %s" % cmd
                     continue
-                p = run_cmd(cmd.split(), timeout=1800)
+                p = run_install_command(cmd)
                 results["stages"]["install_%s" % r["id"]] = "ok - open a NEW terminal so PATH refreshes" if p.ok else "FAILED rc=%s: %s" % (p.returncode, (p.stderr or p.error or "").strip()[:300])
                 partial = partial or not p.ok
 
@@ -1536,7 +1602,7 @@ def pylib_stage(e: dict, c: dict, args, dry: bool, manifest: dict) -> str:
         return "would run: uv venv %s && uv pip install --python %s %s" % (venv, py, spec)
     p = run_cmd(["uv", "venv", "--python", "3.12", str(venv)], timeout=900)
     if p.ok:
-        p = run_cmd(["uv", "pip", "install", "--python", str(py), spec], timeout=1800)
+        p = run_cmd(["uv", "pip", "install", "--python", str(py)] + spec.split(), timeout=1800)
     if p.ok:
         manifest.setdefault("generated_dirs_abs", [])
         if str(venv) not in manifest["generated_dirs_abs"]:
@@ -1736,8 +1802,8 @@ def cmd_add(args) -> int:
                 act["download_size"] = e["download_size"]
             if not pr["found"] and args.install_missing and not dry:
                 pm = package_manager_for(hint["command"])
-                if pm and which(pm):
-                    p = run_cmd(hint["command"].split(), timeout=1800)
+                if pm and (pm == "bootstrap.py" or which(pm)):
+                    p = run_install_command(hint["command"])
                     act["ran"] = "ok - open a NEW terminal so PATH refreshes" if p.ok else "FAILED rc=%s: %s" % (p.returncode, (p.stderr or p.error or "").strip()[:300])
                     partial = partial or not p.ok
                 else:
@@ -1772,7 +1838,7 @@ def cmd_add(args) -> int:
         journal.flush()
     out = {"command": "add", "mode": "plan (read-only; add --yes to do the safe part)" if dry else "applied", "results": results}
     if any(r["signup"] for r in results):
-        out["disclosure"] = {"en": MSG["en"]["referral_note"], "he": MSG["he"]["referral_note"], "ask": MSG["en"]["signup_ask"]}
+        out["disclosure"] = {"en": MSG["en"]["link_referral"], "he": MSG["he"]["link_referral"], "ask": MSG["en"]["signup_ask"]}
     if args.json:
         emit(json.dumps(out, ensure_ascii=False, indent=2))
     else:
@@ -1797,7 +1863,7 @@ def cmd_add(args) -> int:
                     emit("      %s: %s" % (tr(args.lang, "link_referral"), sv["referral_url"]))
                 else:
                     emit("      %s: %s" % (tr(args.lang, "link_plain"), sv["plain_url"]))
-            if any(sv["referral_url"] for sv in r["signup"]):
+            if any(sv["referral_url"] for sv in r["signup"]) and tr(args.lang, "referral_note"):
                 emit("    " + tr(args.lang, "referral_note"))
             if r["signup"]:
                 emit("    " + tr(args.lang, "signup_ask"))
@@ -1961,6 +2027,8 @@ def cmd_uninstall(args) -> int:
     stamp = ts_stamp()
     journal = Journal(lay, "uninstall-" + stamp, dry)
     report = {"removed": [], "backed_up_modified": [], "kept": [], "mcp": [], "blocks": [], "plugin": None}
+    if not dry and os_name() != "windows":
+        report["blocks"] += ["PATH block removed from %s" % x for x in remove_path_blocks()]
     with Lock(lay, dry, args.break_lock):
         pg = m.get("plugin")
         if pg:
@@ -2068,6 +2136,209 @@ def cmd_uninstall(args) -> int:
     return EXIT_OK
 
 
+# ----------------------------------------------------------------------------- macOS: ready-made FFmpeg, PATH, prerequisites
+# Homebrew has no ready-made bottles for older macOS versions (seen 2026-12-08 on macOS 14.6: `brew install ffmpeg` started building
+# ~25 dependencies from source, over 30 minutes). These static builds take about a minute. Pinned file + SHA-256, checked 2026-12-09
+# on https://ffmpeg.martin-riedl.de (FFmpeg 9.1 release builds, signed and notarised by their author, LGPL/GPL per the build page).
+FFMPEG_MAC = {
+    "arm64": {"base": "https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/",
+              "ffmpeg": ("1f66e9a690a7f1c9e60b012379f8869c11818d1797f45b21dbb2f2564ba61ae1", 28623086),
+              "ffprobe": ("6ef2df5f575042923a28537ab37adf936f28bf3e7b85de23a1447ed447ec1dbd", 28541295)},
+    "x64": {"base": "https://ffmpeg.martin-riedl.de/download/macos/amd64/1795212433_9.1/",
+            "ffmpeg": ("35b3d82cccc2c1d644d49d15f5e57eb913a08ef68f798042c90eecec62c51f1e", 34064287),
+            "ffprobe": ("41ca7b7cba7992e33f1da3f1bf54db8ec103a4d387b1bfac3162062e8b1074ad", 33959464)},
+}
+PATH_MARK_BEGIN = "# >>> avc toolkit: ~/.local/bin on PATH >>>"
+PATH_MARK_END = "# <<< avc toolkit <<<"
+
+
+def mac_arch() -> str:
+    import platform
+    m = platform.machine().lower()
+    return "arm64" if m in ("arm64", "aarch64") else "x64"
+
+
+def download_checked(url: str, sha: str, dest: Path, size: int) -> None:
+    """Download url to dest with curl (always present on macOS, uses the system certificates) and refuse it unless its SHA-256 matches."""
+    tmp = dest.with_suffix(dest.suffix + ".part")
+    emit("  downloading %s (%.0f MB) ..." % (dest.name, size / 1e6))
+    r = run_cmd(["curl", "-fsSL", "--retry", "3", "-o", str(tmp), url], timeout=900)
+    if not r.ok or not tmp.is_file():
+        raise RuntimeError("download failed: %s %s" % (url, (r.stderr or r.error or "").strip()[:200]))
+    got = sha256_file(tmp)
+    if got != sha:
+        tmp.unlink()
+        raise RuntimeError("checksum mismatch for %s (expected %s, got %s): not installed" % (url, sha, got))
+    tmp.replace(dest)
+
+
+def cmd_fetch_ffmpeg(args) -> int:
+    """macOS: put a ready-made, checksum-verified FFmpeg + FFprobe into ~/.local/bin (no Homebrew, no building)."""
+    if os_name() != "macos":
+        return refuse("fetch-ffmpeg is for macOS (Windows: winget install --id Gyan.FFmpeg -e --source winget; Linux: your distribution's ffmpeg package).", EXIT_USAGE)
+    arch = mac_arch()
+    spec = FFMPEG_MAC[arch]
+    total = sum(spec[b][1] for b in ("ffmpeg", "ffprobe"))
+    dest = user_bin()
+    emit("FFmpeg 9.1 ready-made build for macOS %s -> %s" % (arch, dest))
+    emit("  from: %s (ffmpeg.zip + ffprobe.zip, %.0f MB together, SHA-256 pinned in this installer)" % (spec["base"], total / 1e6))
+    if which("ffmpeg") and which("ffprobe") and not args.force:
+        emit("  already on this computer: %s (nothing to do; --force replaces it)" % which("ffmpeg"))
+        return EXIT_OK
+    if not args.yes:
+        emit("  plan only: nothing downloaded. Run again with --yes after the student said yes.")
+        return EXIT_OK
+    import zipfile
+    dest.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="avc-ffmpeg-"))
+    try:
+        for b in ("ffmpeg", "ffprobe"):
+            z = work / (b + ".zip")
+            download_checked(spec["base"] + b + ".zip", spec[b][0], z, spec[b][1])
+            with zipfile.ZipFile(z) as zf:
+                member = next(n for n in zf.namelist() if Path(n).name == b)
+                target = dest / b
+                with zf.open(member) as src, open(str(target) + ".new", "wb") as out:
+                    shutil.copyfileobj(src, out)
+                os.chmod(str(target) + ".new", 0o755)
+                os.replace(str(target) + ".new", target)
+            run_cmd(["xattr", "-d", "com.apple.quarantine", str(dest / b)], timeout=20)  # fine when the attribute is absent
+    except Exception as e:  # network, checksum, zip
+        emit("fetch-ffmpeg FAILED: %s" % e, file=sys.stderr)
+        return EXIT_PARTIAL
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    probe = ffmpeg_mini_encode()
+    emit("  installed. Mini-encode: %s (%s)" % (probe["state"], probe["evidence"]))
+    if str(dest) not in os.environ.get("PATH", "").split(os.pathsep):
+        emit("  %s is not on PATH yet: run `bootstrap.py path-setup` (asks first) so new terminals find it." % dest)
+    return EXIT_OK if probe["state"] == "pass" else EXIT_VERIFY
+
+
+def shell_profiles() -> list:
+    """The files a login/interactive shell reads: zsh is the macOS default since 10.15; bash elsewhere."""
+    sh = Path(os.environ.get("SHELL", "")).name
+    home = Path.home()
+    if sh == "bash":
+        return [home / ".bash_profile" if os_name() == "macos" else home / ".profile", home / ".bashrc"]
+    return [home / ".zprofile", home / ".zshrc"]
+
+
+def cmd_path_setup(args) -> int:
+    """Add ~/.local/bin to PATH in the shell profile, inside a marked block (removed again by `uninstall`). Only with --yes."""
+    if os_name() == "windows":
+        emit("path-setup: not needed on Windows (winget and the official installers add their own PATH entries).")
+        return EXIT_OK
+    line = 'export PATH="$HOME/.local/bin:$PATH"'
+    todo = []
+    for prof in shell_profiles():
+        text = prof.read_text(encoding="utf-8", errors="replace") if prof.is_file() else ""
+        if PATH_MARK_BEGIN in text or ".local/bin" in text:
+            emit("  %s: already has ~/.local/bin" % prof)
+            continue
+        todo.append((prof, text))
+    if not todo:
+        emit("path-setup: nothing to do. Open a NEW terminal (or restart the Claude app) if a command is still not found.")
+        return EXIT_OK
+    for prof, _ in todo:
+        emit("  would add to %s:\n    %s\n    %s\n    %s" % (prof, PATH_MARK_BEGIN, line, PATH_MARK_END))
+    if not args.yes:
+        emit("plan only: nothing changed. Run again with --yes after the student said yes.")
+        return EXIT_OK
+    for prof, text in todo:
+        if prof.is_file():
+            shutil.copy2(prof, str(prof) + ".avc-backup")
+        sep = "" if (not text or text.endswith("\n")) else "\n"
+        atomic_write_text(prof, text + sep + "%s\n%s\n%s\n" % (PATH_MARK_BEGIN, line, PATH_MARK_END))
+        emit("  added to %s (backup: %s.avc-backup)" % (prof, prof))
+    emit("Done. Quit and reopen the Claude app (or open a new terminal) so it sees the new PATH.")
+    return EXIT_OK
+
+
+def remove_path_blocks() -> list:
+    """uninstall: take our marked PATH block out of the shell profiles again."""
+    done = []
+    for prof in shell_profiles():
+        if not prof.is_file():
+            continue
+        text = prof.read_text(encoding="utf-8", errors="replace")
+        if PATH_MARK_BEGIN not in text:
+            continue
+        a = text.index(PATH_MARK_BEGIN)
+        b = text.find(PATH_MARK_END, a)
+        if b < 0:
+            continue
+        b += len(PATH_MARK_END)
+        if text[b:b + 1] == "\n":
+            b += 1
+        atomic_write_text(prof, text[:a] + text[b:])
+        done.append(str(prof))
+    return done
+
+
+def cmd_doctor_prereqs(args) -> int:
+    """ONE list of everything missing before the install, with the command for each: the student fixes all of it in one go."""
+    o = os_name()
+    rows = []
+
+    def add(name, ok, have, fix, why):
+        rows.append({"name": name, "ok": bool(ok), "have": have, "fix": None if ok else fix, "why": why})
+
+    py_ok = sys.version_info >= (3, 11)
+    git = which("git")
+    if o == "macos":
+        clt = run_cmd(["xcode-select", "-p"], timeout=20).ok
+        add("Apple command line tools (git)", clt and git, git or "missing", "xcode-select --install   (a window opens: click Install, about 5-10 min)", "git and the compilers Python packages need")
+        add("uv + Python 3.12", which("uv"), which("uv") or "missing",
+            "curl -LsSf https://astral.sh/uv/install.sh | sh   then   ~/.local/bin/uv python install 3.12   (about 1 min, no Homebrew, no password)", "runs the installer and the toolkit's Python")
+        add("FFmpeg + FFprobe", which("ffmpeg") and which("ffprobe"), which("ffmpeg") or "missing",
+            "python3 install/bootstrap.py fetch-ffmpeg --yes   (ready-made, about 60 MB, about 1 min; never `brew install ffmpeg` on an older macOS: it builds from source for an hour)", "every video tool")
+        add("Node.js 22 or newer", which("node"), which("node") or "missing", "download the LTS .pkg from https://nodejs.org (the student double-clicks it and types the Mac password into the Mac window, never into the chat)", "the HyperFrames engine")
+    elif o == "windows":
+        add("Git", git, git or "missing", "winget install --id Git.Git -e --source winget", "downloads and updates the toolkit")
+        add("uv + Python 3.12", which("uv"), which("uv") or "missing", "winget install --id astral-sh.uv -e --source winget   then   uv python install 3.12", "the toolkit's Python")
+        add("FFmpeg + FFprobe", which("ffmpeg") and which("ffprobe"), which("ffmpeg") or "missing", "winget install --id Gyan.FFmpeg -e --source winget", "every video tool")
+        add("Node.js 22 or newer", which("node"), which("node") or "missing", "winget install --id OpenJS.NodeJS.LTS -e --source winget", "the HyperFrames engine")
+    else:
+        add("Git", git, git or "missing", "sudo apt install git   (or your distribution's package; the student runs it)", "downloads and updates the toolkit")
+        add("uv + Python 3.12", which("uv"), which("uv") or "missing", "curl -LsSf https://astral.sh/uv/install.sh | sh   then   ~/.local/bin/uv python install 3.12", "the toolkit's Python")
+        add("FFmpeg + FFprobe", which("ffmpeg") and which("ffprobe"), which("ffmpeg") or "missing", "sudo apt install ffmpeg   (the student runs it)", "every video tool")
+        add("Node.js 22 or newer", which("node"), which("node") or "missing", "https://nodejs.org (LTS)", "the HyperFrames engine")
+    add("Claude Code command line (`claude`)", which("claude"), which("claude") or "missing",
+        "curl -fsSL https://claude.ai/install.sh | bash" if o != "windows" else "irm https://claude.ai/install.ps1 | iex   (PowerShell)",
+        "installs the skills plugin and connects services")
+    if o != "windows":
+        on_path = str(user_bin()) in os.environ.get("PATH", "").split(os.pathsep)
+        add("~/.local/bin on PATH", on_path, "yes" if on_path else "no", "python3 install/bootstrap.py path-setup --yes   then quit and reopen the Claude app", "claude, uv, ffmpeg and yt-dlp live there")
+    add("Python 3.11+ for this installer", py_ok, sys.version.split()[0], "use the uv route above: %s run --python 3.12 --no-project python install/bootstrap.py ..." % ("uv" if o == "windows" else "~/.local/bin/uv"), "reads the catalogue")
+    nv = run_cmd(["node", "--version"], timeout=20) if which("node") else None
+    nmaj = int(re.sub(r"[^0-9]", "", (nv.stdout or "v0").split(".")[0]) or 0) if nv and nv.ok else 0
+    for r in rows:
+        if r["name"].startswith("Node.js") and r["ok"] and nmaj < 22:
+            r.update(ok=False, have="Node %s (too old)" % (nv.stdout or "").strip(), fix=r["fix"] or "install the current LTS from https://nodejs.org")
+    hw = detect_hardware(Path(args.state_dir).expanduser() if args.state_dir else Path.home() / ".avc")
+    ram = round(hw["ram_bytes"] / 2**30, 1) if hw.get("ram_bytes") else None
+    disk = round(hw["free_disk_bytes"] / 2**30, 1) if hw.get("free_disk_bytes") is not None else None
+    if ram:
+        add("Memory (RAM)", ram >= 7.5, "%s GB (16 GB recommended)" % ram, "under 8 GB: renders and local transcription will be slow or fail; prefer the connected way of working", "renders and transcription")
+    if disk is not None:
+        add("Free disk", disk >= 10, "%s GB free" % disk, "free at least 10 GB (local models alone are about 2 GB; the engine and renders need more)", "engine, models, renders")
+    missing = [r for r in rows if not r["ok"]]
+    if args.json:
+        emit(json.dumps({"os": o, "rows": rows, "missing": len(missing)}, ensure_ascii=False, indent=2))
+    else:
+        emit("Prerequisites (%s): %d of %d ready" % (o, len(rows) - len(missing), len(rows)))
+        for r in rows:
+            emit("  [%s] %s - %s" % ("ok" if r["ok"] else "MISSING", r["name"], r["have"]))
+        if missing:
+            emit("\nFix these first, in this order (one at a time; each is free):")
+            for i, r in enumerate(missing, 1):
+                emit("  %d. %s (%s):\n     %s" % (i, r["name"], r["why"], r["fix"]))
+            emit("\nPasswords: a Mac or Windows password is typed ONLY into the system window or the terminal (no characters appear while typing, that is normal),"
+                 " never into the chat. At 'Press RETURN to continue' press only the Enter key.")
+    return EXIT_OK if not missing else EXIT_VERIFY
+
+
 # ----------------------------------------------------------------------------- cli
 HELP_DESCRIPTION = """AI Video Editing Toolkit installer. Default command: plan (read-only).
 
@@ -2082,13 +2353,16 @@ commands:
              inspection_passed | paid_generation_ready)
   run -- C   run command C from the toolkit home with the right environment
   rollback   undo the last apply that changed files (needs --yes)
-  uninstall  remove exactly what apply created (needs --yes)"""
+  uninstall  remove exactly what apply created (needs --yes)
+  prereqs    ONE list of everything missing before the install (git, uv/Python, FFmpeg, Node, claude, PATH, RAM, disk) with the fix for each
+  fetch-ffmpeg  macOS: ready-made, checksum-verified FFmpeg + FFprobe into ~/.local/bin (no Homebrew build); --yes to download
+  path-setup put ~/.local/bin on PATH in the shell profile (marked block, backup, removed by uninstall); --yes to change it"""
 
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="bootstrap.py", formatter_class=argparse.RawDescriptionHelpFormatter, description=HELP_DESCRIPTION,
                                 epilog="Docs: INSTALL.md. Nothing is changed without `apply --yes`. No telemetry; no secrets are read or written.")
-    p.add_argument("command", nargs="?", default="plan", choices=["plan", "apply", "add", "verify", "status", "where", "mark", "rollback", "uninstall", "run"])
+    p.add_argument("command", nargs="?", default="plan", choices=["plan", "apply", "add", "verify", "status", "where", "mark", "rollback", "uninstall", "run", "prereqs", "fetch-ffmpeg", "path-setup"])
     p.add_argument("state", nargs="?", help="for `mark`: authorised_account | first_render | inspection_passed | paid_generation_ready; for `add`: an integration id or add-on name")
     p.add_argument("--profile", choices=["minimal", "standard", "pro"], default="minimal", help="MCP profile (default minimal = no MCP servers)")
     p.add_argument("--with", dest="with_", default="", help="comma list of add-ons, e.g. asr-cpu,blender,provider-higgsfield (see integrations/README.md)")
@@ -2171,6 +2445,12 @@ def main(argv=None) -> int:
             return cmd_uninstall(args)
         if args.command == "run":
             return cmd_run(args, tail)
+        if args.command == "prereqs":
+            return cmd_doctor_prereqs(args)
+        if args.command == "fetch-ffmpeg":
+            return cmd_fetch_ffmpeg(args)
+        if args.command == "path-setup":
+            return cmd_path_setup(args)
     except KeyboardInterrupt:
         emit("interrupted; state is consistent (files are replaced atomically). Re-run to continue.", file=sys.stderr)
         return 130

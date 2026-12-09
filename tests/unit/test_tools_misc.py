@@ -112,7 +112,8 @@ def test_new_project_scaffold_copy_verify_and_no_overwrite(tmp_path, e04_set):
     assert root.name.isascii() and (root / "source" / "clean.mkv").is_file() and (root / "hf" / "fonts").is_dir()
     assert json.loads((root / "project.json").read_text(encoding="utf-8"))["title"] == "סרטון בדיקה"
     p2 = run("new_project", "סרטון בדיקה", "--work-root", wr, "--copy", e04_set["clean"], "--json")
-    assert p2.returncode == 2 and "never overwritten" in p2.stdout  # re-run does not overwrite the source copy
+    assert p2.returncode == 0 and json.loads(p2.stdout)["reused"] is True  # re-run on the same project: identical files count as already copied
+    assert all(c.get("already") for c in json.loads(p2.stdout)["copied"])
 
 
 def test_new_project_refuses_without_work_root_and_non_ascii_root(tmp_path):
@@ -162,7 +163,7 @@ def test_new_project_init_hyperframes_reports_missing_engine_and_never_downloads
     assert r["ok"] is False and r["index_html_created"] is False and "engine not found" in r["why"]
     (hf / "x.txt").write_text("keep", encoding="utf-8")
     r2 = new_project._init_hyperframes(hf)
-    assert r2["ok"] is False and "not empty" in r2["why"] and (hf / "x.txt").read_text(encoding="utf-8") == "keep"
+    assert r2["ok"] is False and "other files" in r2["why"] and (hf / "x.txt").read_text(encoding="utf-8") == "keep"
 
 
 def test_hf_studio_parses_the_engine_json_and_refuses_a_folder_without_a_project(tmp_path):

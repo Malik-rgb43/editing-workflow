@@ -8,7 +8,7 @@
 
 Reviewers look at **contact sheets of every frame** of the rendered file against the project's `hf/DESIGN.md` and `hf/PROMPT.md` and report problems on four axes. It finds what automatic tools cannot: something cut by an edge or hidden behind another element, a stray colour, a pop that is not a "pop", unreadable text.
 
-**Inputs per reviewer:** the `frame_qa` sheets (`all_XX.jpg`, each frame labelled with its number and time; tiles ≤ 180–270 px; zoom only the deciding frames) · `hf/DESIGN.md` · `hf/PROMPT.md` (with the ledger) · the round's notes · a **time range** · an **output file** (`_work/qa/<ver>/review_<range>.md`).
+**Inputs per reviewer:** all-frame contact sheets (`python tools/sheet.py <file> -o <sheet.jpg> --every 1 --cols 12 --tile-width 180`; each frame labelled with its number and time; `frame_qa` writes only JSON; tiles ≤ 180–270 px; zoom only the deciding frames) · `hf/DESIGN.md` · `hf/PROMPT.md` (with the ledger) · the round's notes · a **time range** · an **output file** (`_work/qa/<ver>/review_<range>.md`).
 **Each problem:** `time/frame · axis · precise description · severity (blocker | major | minor) · concrete proposed fix`. A reviewer returns ≤ 10 lines; detail goes in the file.
 
 Severity: **blocker** = the film cannot ship (content lost, a wrong number, a visible glitch at a key moment); **major** = a viewer notices and it hurts the brief; **minor** = polish. Release needs **no blocker and no major** `[RULE-owner]`.

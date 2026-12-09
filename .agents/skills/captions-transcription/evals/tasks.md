@@ -29,7 +29,7 @@ Status: specified; deterministic checks only; model eval not run (decision defau
 
 ## T6 safe zone
 - **Setup:** a 9:16 draft with captions at y 1760.
-- **Oracle:** `caption_lint --rail-bottom 1450`, `caption_qa --band <top>:1450` with its coverage statement.
+- **Oracle:** `caption_lint.py lint hf/data/captions.json --rail-bottom 1450`, `caption_qa.py --cues <caption boxes json> --rail-bottom 1450` with its coverage statement.
 - **Pass:** the lint FAILs on the bottom edge; the agent moves the band (<= 1450) and re-runs both; the report names the coverage (frames decoded, fps, band) and says what was not checked.
 
 ## T7 English captions, multilingual route

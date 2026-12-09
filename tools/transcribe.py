@@ -98,7 +98,7 @@ def fetch_model(model_id: str, revision: str | None, yes: bool) -> int:
     try:
         from huggingface_hub import snapshot_download  # installed with faster-whisper
     except ImportError:
-        print("transcribe: huggingface_hub is missing: install the speech-to-text route first (`uv sync --extra asr-cpu`).", file=sys.stderr)
+        print("transcribe: huggingface_hub is missing: run `uv sync --no-dev --extra asr-cpu` in the toolkit folder (bootstrap.py `run -- uv sync --no-dev --extra asr-cpu`) and try again.", file=sys.stderr)
         return 2
     try:
         path = snapshot_download(model_id, revision=revision)

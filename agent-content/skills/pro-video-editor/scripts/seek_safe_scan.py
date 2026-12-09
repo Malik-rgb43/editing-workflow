@@ -5,7 +5,7 @@ Usage:
     python seek_safe_scan.py PATH [PATH ...] [--json] [--strict]
     python seek_safe_scan.py --self-check
 
-PATH = files or directories (.html .js .css .jsx .tsx .ts; node_modules, .git, _work, renders skipped).
+PATH = files or directories (.html .js .css .jsx .tsx .ts; node_modules, .git, _work, renders and vendored *.min.js libraries skipped).
 This complements `hf_preflight` (HyperFrames-specific static checks); it does NOT replace it, and a pass
 proves only that these patterns are absent. Seek-safety is proven by snapshots at NON-sequential times
 (e.g. 2.7 s then 0.4 s) and by render evidence, never by this scan alone.
@@ -77,7 +77,7 @@ def iter_files(paths):
             yield p
         elif p.is_dir():
             for f in sorted(p.rglob("*")):
-                if f.is_file() and f.suffix.lower() in EXTS and not (set(f.parts) & SKIP):
+                if f.is_file() and f.suffix.lower() in EXTS and not (set(f.parts) & SKIP) and not f.name.lower().endswith(".min.js"):  # vendored libraries (assets/gsap.min.js) are not composition code
                     yield f
 
 

@@ -12,6 +12,31 @@ Dates and facts here are perishable; each entry states its source where it relie
 ### Added
 - `tools/word_align.py`: optional local Hebrew forced alignment (wav2vec2 CTC, Apache-2.0 model, about 1.3 GB, separate `align-cpu` extra) that re-times transcript words to the audio so cuts land on real word edges; refuses non-Hebrew, never downloads without a yes; catalogue entry `wav2vec2-he-align`, docs row in `local-vs-paid`, pointers in `pro-video-editor` and `captions-transcription`.
 
+## [0.8.0] - 2026-12-09
+
+Everything a real install on a clean Mac found (macOS 14.6, Apple Silicon, 8 GB, 2026-12-08), plus a full check of every command the skills give against the real tools.
+
+### Fixed
+- **The plugin came from a repository that does not exist.** `PLUGIN_SOURCE` pointed at `GabrielGel/editing-workflow` (404). The installer now uses the GitHub repository the student's folder was cloned from (`clone_plugin_source`), falls back to `Malik-rgb43/editing-workflow`, and when the plugin stage fails it tells the agent to re-run with `--skills-via copy`.
+- **macOS never builds with Homebrew.** On an older macOS `brew install ffmpeg` built about 25 packages from source for over 30 minutes. New `bootstrap.py fetch-ffmpeg` downloads a ready-made FFmpeg 9.1 + FFprobe (Apple Silicon or Intel) from ffmpeg.martin-riedl.de, with the SHA-256 pinned in the installer, into `~/.local/bin`, and runs a test encode. uv comes from the official astral.sh installer (`fetch-uv`, then `uv python install 3.12`), Node from the nodejs.org `.pkg`, yt-dlp from `uv tool install`, git from `xcode-select --install`. `--install-missing` runs these routes.
+- **`huggingface_hub` is in the `asr-cpu` extra** and in the speech environment the installer builds, so the Hebrew model download works the first time.
+- **`~/.local/bin`:** the installer finds programs there even when it is not on PATH, adds it for the programs it starts, registers `uvx` servers by full path (the Claude app does not read the shell PATH), and `bootstrap.py path-setup --yes` adds one marked line to the shell profile. `uninstall` removes that line.
+- **Connectors:** Tripo runs with `--with "mcp<2"`, because 0.1.2 breaks on mcp 2.x. Its key is read from the Tripo Blender add-on (checked in the code), not from an environment variable, and the steps say where to make it. Iconify (1.0.1), shadcn (4.24.1) and the Blender connector (2.5.0) are pinned and registered by `add --yes` with no manual step. The Blender add-on start-up steps are written out in full.
+- **Pexels has paused new API keys.** Pixabay is added as the free stock route (`PIXABAY_API_KEY`, `add pixabay`), and existing Pexels keys still work.
+- **GSAP was loaded from a CDN that `hf_preflight` blocks.** GSAP 3.14.2 is now pinned in `package.json`. `new_project.py` copies it to `hf/assets/gsap.min.js` and points `index.html` at it, and the `hf-blocks` demos load it the same way.
+- **Skills now match the tools.** `hf_deliver.py render|verify` forms, `hf_mix` before every render (`--mix` takes only its wav), `qa_delivery.py run`, `render_lock.py run --job`, the real QA flags and the `sheet`/`frames` forms are fixed in every skill, playbook, technique and benchmark. `hf_deliver` now refuses a `--mix` file with no audio and names the fix.
+- **The sample project passes the toolkit's own checks.** All lines read at 17 characters per second or less, and it is generated into the same `projects/` folder that `new_project` uses. The docs give the command to continue it.
+- **Caption safe area:** the caption block sits at bottom 470 px with sides 140/192 px (the toolkit rail, bottom edge at y 1450), and the typed caption uses the same sides.
+- **Hebrew prefixes** with a maqaf or hyphen ("ב-", "ו-") never end a caption line or cue. They are glued to the next word with a no-break hyphen, in the caption block and in `captions_export.py`.
+- **`new_project.py` on an existing slug** says how to continue the project and how to start a new one. Re-running it on the same project counts identical files as already copied and prints "reused", and `--init-hyperframes` works next to the scaffold files.
+- `hebrew_fonts.py spec --font` no longer crashes when the font and the spec are on different Windows drives.
+
+### Changed
+- **The warehouse is the review room, ON by default.** It is the page the course shows: fix, like and note, drawing on the frame, versions, and approve or send to Claude. `set --off` turns it off. **The older plain notes page (`notes_board.py`) is removed**: it duplicated the warehouse, and a real student got it instead of the warehouse. When the agent is waiting, the page now says "sent to Claude ✓" (a heartbeat from `wait`) instead of asking the user to paste a message. "Show in folder" works in Finder on macOS.
+- **Student screens are always dark**, like Gabi's PDFs: a Mac in light mode got a pale page. The warehouse notes box has a **mic button**. The Claude app's browser pane blocks the microphone, so the button then points to the system's own dictation (Fn twice on a Mac, Win+H on Windows).
+- **One sign-up link per paid service**, labelled "sign-up link (Gabriel's)". No second link and no speech about it; asked directly, the agent says it is a referral link.
+- **INSTALL.md:** new step install-00 shows ONE list of everything missing (`bootstrap.py prereqs`). It adds rules for typing passwords and for long waits, keeps "connected" from installing the local speech environment, gives step-by-step sign-in through `claude` in a terminal (`/mcp`, then Authenticate), and adds an explicit "quit and reopen the Claude app" step. Higgsfield's free plan generates nothing, and the docs now say so before the student signs up. ElevenLabs results are saved as an mp3.
+
 ## [0.7.0] - 2026-11-09
 
 ### Fixed

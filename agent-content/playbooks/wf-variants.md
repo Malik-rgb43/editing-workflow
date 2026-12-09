@@ -82,7 +82,7 @@ Gate record → `hf/QA.md` "Gate log". `blocked` while a derivative lacks the ma
 
 ## 8. Tool invocations
 
-`hf_deliver --name <name> [--aspect …]` per copy · `render_lock status|run` · `hf_preflight` · `hf_segment` · `face_center source` and `camera_path --cuts … --scale …` (speaker crops) · `frame_qa` · `caption_qa` · `sheet` · `ledger` · `sha256sum`. Several agents: explicit file lists, deadlines and progress files; stopping an agent = kill **its process tree** (and its headless browser), then check the lock; **never message another session**.
+`hf_deliver.py render <project>/hf_<aspect> --name <name> --aspect <aspect> --mix assets/mix.wav` per copy · `render_lock.py status` / `render_lock.py run --job <name> -- <command>` · `hf_preflight` · `hf_segment` · `face_center source` and `camera_path --cuts … --scale …` (speaker crops) · `frame_qa` · `caption_qa` · `sheet` · `ledger` · `sha256sum`. Several agents: explicit file lists, deadlines and progress files; stopping an agent = kill **its process tree** (and its headless browser), then check the lock; **never message another session**.
 
 ## 9. Per-type deltas
 

@@ -6,7 +6,7 @@
 
 ## 1. How to score
 
-Score only what was seen/heard on stated evidence; `not_observed` ≠ 3; `N/A` needs a reason; 1–5 with anchors at 1/3/5; **severe failures listed separately and blocking** (a wrong number or price on screen at any frame; text cut by the frame; an empty morph shape; a black frame at a reveal). **Release rule `[RULE-owner]`:** average ≥ 4.0, no dimension < 3, hard gates M1 / M3 / M7 ≥ 3 (a gate at ≤ 2 blocks), no severe failure, automatic QA all `PASS` with coverage, max 3 critic rounds. Critic discipline: **count frames against the spec** (frame numbers, not impressions); zoom on every transition (`frames --at <t> --pad 0.25` or `sheet --range`); run a **mute test** and a **beat test** (hit offsets in frames from the spectrogram).
+Score only what was seen/heard on stated evidence; `not_observed` ≠ 3; `N/A` needs a reason; 1–5 with anchors at 1/3/5; **severe failures listed separately and blocking** (a wrong number or price on screen at any frame; text cut by the frame; an empty morph shape; a black frame at a reveal). **Release rule `[RULE-owner]`:** average ≥ 4.0, no dimension < 3, hard gates M1 / M3 / M7 ≥ 3 (a gate at ≤ 2 blocks), no severe failure, automatic QA all `PASS` with coverage, max 3 critic rounds. Critic discipline: **count frames against the spec** (frame numbers, not impressions); zoom on every transition (`frames --at <t> --pad 0.25` or `sheet.py <file> -o <sheet.jpg> --times …`); run a **mute test** and a **beat test** (hit offsets in frames from the spectrogram).
 
 Pace here is measured in **visual events per minute counted by hand from frames** — `cuts_per_min` misleads in motion work (market 1.6–73) and the automatic count underestimates.
 
@@ -27,7 +27,7 @@ Pace here is measured in **visual events per minute counted by hand from frames*
 |---|---|---|---|
 | **M1 frame-level spec before code** | `hf/PROMPT.md` with the six blocks, frame ranges, hex, px, easing checkpoints, a Banned list and the **three clean-and-smooth tables**; **four stills approved before the full render** (5); a storyboard in seconds with no frames or hex (3); built straight into code (1) | ≤ 2 | the PROMPT approval record (`approved_sha256`) + the four stills |
 | **M3 motion language "snap, then drift"** | as in the Motion/edit row (5: the named numbers; 3: consistent but slow; 1: mixed eases, bounce on text, fade transitions, dead holds) | ≤ 2 | frame strips of every transition; the events list |
-| **M7 sound locked to the picture** | as in the Audio row (5; 3: a synced bed plus some SFX; 1: a flat bed or TP above −1) | ≤ 2 | spectrogram offsets in frames; `hf_mix --report`; final-file loudness |
+| **M7 sound locked to the picture** | as in the Audio row (5; 3: a synced bed plus some SFX; 1: a flat bed or TP above −1) | ≤ 2 | spectrogram offsets in frames; `hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report`; final-file loudness |
 | **MG-G4 delivery** | length ±1 frame, −14 ± 0.5 LUFS, TP ≤ −1, no black ≥ 2 frames, no dead edge band (1088 authoring for 1080-wide) | on failure | `hf_deliver` verify block |
 
 Calm brand films override the sound anchors: a uniform music bed with diegetic foley governs and a designed riser/impact mix is penalised (owner, later rule).

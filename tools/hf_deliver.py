@@ -284,6 +284,18 @@ def cmd_render(a) -> int:
     if mix is not None and not mix.is_file():
         print(f"hf_deliver: --mix {mix} not found", file=sys.stderr)
         return 2
+    if mix is not None:
+        import subprocess
+        try:
+            pr = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=codec_type", "-of", "csv=p=0", str(mix)],
+                                capture_output=True, text=True, timeout=60)
+            has_audio = "audio" in (pr.stdout or "")
+        except (OSError, subprocess.SubprocessError):
+            has_audio = True  # cannot probe: let the mux report it
+        if not has_audio:
+            print(f"hf_deliver: --mix {mix} has no audio stream. --mix takes the WAV that tools/hf_mix.py writes, never cues.json: "
+                  f"run `python tools/hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report` first, then `--mix assets/mix.wav`", file=sys.stderr)
+            return 2
     crop = deliver_width((hf / "index.html").read_text(encoding="utf-8"))
     if crop:
         print(f"hf_deliver: cropping the render to the delivery width {crop} px (data-deliver-width)")

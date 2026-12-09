@@ -82,7 +82,7 @@ Gate record → `hf/QA.md` "Gate log". **Missing evidence is never `pass`; "no p
 
 ## 7. Tool invocations
 
-`new_project` (done) · `transcribe` · `source_cuts` · `aroll_cut` · `join_diff` · `face_center source` (per-piece face x) · `camera_path` (smoothed rig, `--cuts`, `--scale`) · `cutout` · `color_scopes`/`color_fit`/`color_render`/`color_check` (+ `grade_bake`, the simple-chain bake: grade = a file) · `hf_blocks` (the studio block library) · `ui` (shadcn registry reader) · `analyze`/`frames` (video analysis) · `hf_mix --report` · `sheet` · `render_lock run -- <heavy>` · `ledger` (timing line per lane) · `ffprobe`/`ffmpeg`. Provider calls only through the gate.
+`new_project` (done) · `transcribe` · `source_cuts` · `aroll_cut` · `join_diff` · `face_center source` (per-piece face x) · `camera_path` (smoothed rig, `--cuts`, `--scale`) · `cutout` · `color_scopes`/`color_fit`/`color_render`/`color_check` (+ `grade_bake`, the simple-chain bake: grade = a file) · `hf_blocks` (the studio block library) · `ui` (shadcn registry reader) · `analyze`/`frames` (video analysis) · `hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report` · `sheet` · `render_lock.py run --job <name> -- <heavy>` · `ledger` (timing line per lane) · `ffprobe`/`ffmpeg`. Provider calls only through the gate.
 
 ## 8. Per-type deltas
 

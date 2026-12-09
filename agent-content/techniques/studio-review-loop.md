@@ -8,7 +8,7 @@
 
 1. Review drafts **live in HyperFrames Studio** (`python tools/hf_studio.py <project>/hf`) instead of rendering a draft per round.
 2. Re-render only **the noted range plus its scene context** (`hf_segment`, snapped outward to whole scenes) — and only for render-only risks (below).
-3. **One** draft render per round (`hf_deliver ... --draft`): that is the round's one full render, and the notes page opens on it. The delivery render runs only after the notes page returns `approved`.
+3. **One** draft render per round (`python tools/hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report`, then `python tools/hf_deliver.py render <project>/hf --name <name> --draft --mix assets/mix.wav`; `--mix` takes ONLY that wav, never `cues.json`): that is the round's one full render, and the notes page opens on it. The delivery render runs only after the notes page returns `approved`.
 4. An **audio-only** change (a level, an SFX, a music swap with its licence row) is a remix + remux, never a render. A **restructure** note (order, length) is shown in PROMPT.md first and asked about before any patch.
 5. **Batch the notes** before any render ("collecting for 5 more minutes, then I fix and render — anything else?").
 6. Benchmark one unit → one-line ETA → if one shot's ETA is > 30 min, offer an alternative (a shorter shot or a hosted quote) before starting.
@@ -35,7 +35,7 @@ Studio hot reload detected an edit in 0.04–0.9 s (one run missed an edit with 
 |---|---|---|
 | 1 | **Open Studio** on the project (`preview --background`); give the person the link. It is a **local** server: for a remote client send a draft render or a screen recording instead. | the person can scrub the timeline |
 | 2 | **Collect** notes in `hf/CHANGELOG.md` under `## Round N (date)` in the person's order and words; split multi-claim notes (1a, 1b). While they type: diagnose and patch yes, **full render no**. | numbered list exists |
-| 3 | **Frames at each time:** `sheet --range a:b --fps 10`; around a transition every frame (`--fps 30`, ±0.5 s). Times are approximate: look one second each side. | a strip per note in `_work/notes/` |
+| 3 | **Frames at each time:** `python tools/frames.py <draft> --at <t> --pad 1 --step 3 --out _work/notes/<note>.jpg`; around a transition every frame (`--pad 0.5`, no `--step`). Times are approximate: look one second each side. | a strip per note in `_work/notes/` |
 | 4 | **Diagnose** to a file/line/cue/asset; **classify** (replace-concept / fix / audio-only / global rule). | a cause per note |
 | 5 | **Ledger → PROMPT.md → patch** (never code first). Patch = a script **file** with unique-anchor asserts and a backup; close Studio or strip `data-hf-id` first. | preflight 0 errors |
 | 6 | **Verify live in Studio** (hot reload), then only for render-only risks: `hf_segment --qa` on the range, snapshots (≤ 5 per call, `--describe false`). | the edit landed (confirm — one hot-reload miss was seen); the range is clean |
@@ -63,7 +63,7 @@ Owner-reported traps that need an encoded check even in the live flow (not re-me
 
 ## 4. Audio-only changes
 
-`hf_mix --report` → `hf_deliver --skip-render` (remux onto the existing raw render). ~1.8 s of machine time in E12, "≈ 2 min instead of 10+" in the author's workflow. Caveats: `--skip-render` bypasses preflight and the freshness guard in the author's original tool and can remux a **stale picture** after a visual change (audit AQ014) → the toolkit binds the raw render to the build hash and refuses a mismatch; a mixed round (audio + picture) puts the audio into the same single full render; a project whose audio is composed inside HyperFrames (no `mix.wav`) cannot change the mix without a render — build projects with `hf_mix`. Do not chase loudness inside the composition (more gain came out quieter when the renderer attenuated a clipping master). `[RULE-owner]` `[PROVEN-internal]`
+`python tools/hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report` → `python tools/hf_deliver.py render <project>/hf --name <name> --skip-render --mix assets/mix.wav` (remux onto the existing raw render; `--mix` takes ONLY the wav that `hf_mix` wrote (never `cues.json`)). ~1.8 s of machine time in E12, "≈ 2 min instead of 10+" in the author's workflow. Caveats: `--skip-render` bypasses preflight and the freshness guard in the author's original tool and can remux a **stale picture** after a visual change (audit AQ014) → the toolkit binds the raw render to the build hash and refuses a mismatch; a mixed round (audio + picture) puts the audio into the same single full render; a project whose audio is composed inside HyperFrames (no `mix.wav`) cannot change the mix without a render — build projects with `hf_mix`. Do not chase loudness inside the composition (more gain came out quieter when the renderer attenuated a clipping master). `[RULE-owner]` `[PROVEN-internal]`
 
 ## 5. Failure modes
 

@@ -32,6 +32,12 @@ Sizes are "not measured" where nobody measured them; the agent says so.
 | sign in to providers and store API keys **yourself**, only for what you added | never sees, asks for or stores a key or password |
 | decide about installing missing tools | shows the exact command for your OS; never installs a package manager |
 
+<!-- step: install-00 -->
+## install-00 - Before you start: three things to know
+1. **One list first.** The agent first checks everything your computer is missing (git, Python, FFmpeg, Node, the `claude` command) and shows ONE list with how long each fix takes. On a Mac it never builds FFmpeg with Homebrew (that can take an hour on an older macOS); it downloads a ready-made one in about a minute.
+2. **Passwords.** When the Mac or Windows asks for your computer password, type it in the system window or the terminal, **never in the chat**. In the terminal no characters appear while you type: that is normal. At "Press RETURN/ENTER to continue" press only the Enter key.
+3. **Restart the Claude app** when the agent says so (after the basics are installed, after each repository, after each sign-in): it reads new tools only when it starts.
+
 <!-- step: install-01 -->
 ## install-01 - Open your agent and paste the link
 Open Claude Code or Codex in any folder, paste the repository link and write "Install this" (or the Hebrew "תתקין את זה"). If you write Hebrew, the whole conversation is in Hebrew. You do not need admin rights; one optional Windows prompt (UAC) may appear if you approve installing Node or Git. If Claude Code was not set up with `claude-code-setup`, the agent mentions it once; you can continue without it.

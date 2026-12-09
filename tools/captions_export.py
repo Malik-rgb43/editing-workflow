@@ -26,6 +26,13 @@ def cues(words: list[dict], max_words: int = 7, max_chars: int = 42, pause: floa
     """Pure: words -> [{start, end, text}] in time order."""
     ws = [w for w in words if isinstance(w, dict) and str(w.get("w", "")).strip() and isinstance(w.get("start"), (int, float)) and isinstance(w.get("end"), (int, float))]
     ws.sort(key=lambda w: w["start"])
+    glued: list[dict] = []
+    for w in ws:  # a Hebrew prefix with a maqaf/hyphen ("ב-", "ו-") never ends a cue: glue it to the next word with a no-break hyphen
+        if glued and str(glued[-1]["w"]).strip().endswith(("-", "־")):
+            prev = glued.pop()
+            w = {**w, "w": str(prev["w"]).strip()[:-1] + "‑" + str(w["w"]).strip(), "start": prev["start"]}
+        glued.append(w)
+    ws = glued
     out: list[dict] = []
     cur: list[dict] = []
 

@@ -66,5 +66,5 @@ Master fix flow: edit the master -> `change --id M-001 --summary "..."` -> carry
 
 ## 4. Honest limits (stated in every READY report)
 - `from_master` and `applied_changes` are attestations written at stamp/record time. The tool proves the hashes, the presence of files, the naming, the shared cues/mix and that nothing changed after the record; it cannot prove a layout patch is visually right or that a fix was really applied by hand in a copy whose shared files happen to match. Evidence for that is the layout table, the overlay snapshots and the QA of each aspect.
-- A hash proves identity of source files, not that the encoder produced the file you expect: the final file is measured (`qa delivery`), not trusted.
+- A hash proves identity of source files, not that the encoder produced the file you expect: the final file is measured (`python tools/qa_delivery.py run <file>.mp4 [--captions] [--expected-duration S] --out-dir <project>/_work/qa/<ver>`), not trusted.
 - Platform acceptance is untested: no export was ever uploaded in the research (`agent-content/references/platform-specs.md`).

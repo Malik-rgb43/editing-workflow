@@ -49,7 +49,8 @@ doctor = { smoke = ["git", "--version"] }
   checked = "2026-10-02"
   confidence = "high"
   [entry.install.macos]
-  command = "brew install git"
+  command = "xcode-select --install"
+  note = "Opens an Apple window: the student clicks Install (5-10 min). Brings git and Python 3.9 (too old for the toolkit: uv brings 3.12)."
   status = "verified"
   source = "https://git-scm.com/install/mac"
   checked = "2026-10-02"
@@ -81,7 +82,8 @@ notes = "ffmpeg.org ships source only and lists third-party binary builds; there
   confidence = "high"
   note = "Open a NEW terminal afterwards so PATH refreshes."
   [entry.install.macos]
-  command = "brew install ffmpeg"
+  command = "bootstrap.py fetch-ffmpeg"
+  note = "macOS: never `brew install` this on an older macOS: Homebrew has no ready-made bottle there and builds ~25 packages from source (an hour+, seen 2026-12-08 on macOS 14.6). This route is ready-made, about 1 minute."
   status = "verified"
   source = "https://formulae.brew.sh/api/formula/ffmpeg.json"
   checked = "2026-10-02"
@@ -110,7 +112,8 @@ doctor = { smoke = ["ffprobe", "-version"] }
   checked = "2026-10-02"
   confidence = "high"
   [entry.install.macos]
-  command = "brew install ffmpeg"
+  command = "bootstrap.py fetch-ffmpeg"
+  note = "macOS: never `brew install` this on an older macOS: Homebrew has no ready-made bottle there and builds ~25 packages from source (an hour+, seen 2026-12-08 on macOS 14.6). This route is ready-made, about 1 minute."
   status = "verified"
   source = "https://formulae.brew.sh/api/formula/ffmpeg.json"
   checked = "2026-10-02"
@@ -141,12 +144,13 @@ notes = "As of 2026-10-02 the LTS line is v24 (HyperFrames needs >= 22). v26 bec
   confidence = "high"
   note = "The Node MSI may show a Windows UAC prompt; the student approves it by hand."
   [entry.install.macos]
-  command = "brew install node@24"
+  command = "bootstrap.py manual-node"
+  manual = "Download the LTS installer (.pkg) from https://nodejs.org and double-click it; the Mac asks for the Mac password in its own window."
   status = "verified"
   source = "https://formulae.brew.sh/api/formula/node@24.json"
   checked = "2026-10-02"
   confidence = "medium"
-  note = "node@24 is keg-only: follow the brew caveat to put it on PATH. Alternative: nvm (https://github.com/nvm-sh/nvm) then `nvm install 24`."
+  note = "Not brew on macOS: on an older macOS Homebrew builds Node from source. The nodejs.org .pkg is ready-made and signed."
   [entry.install.linux]
   manual = "Use nvm (curl installer from https://github.com/nvm-sh/nvm) then `nvm install 24`, or your distribution's NodeSource/apt route. We never run sudo."
   status = "verified"
@@ -198,7 +202,9 @@ doctor = { smoke = ["uv", "--version"] }
   confidence = "high"
   note = "Alternative from the same page: powershell -ExecutionPolicy ByPass -c \"irm https://astral.sh/uv/install.ps1 | iex\" (downloads and runs a script - the student decides)."
   [entry.install.macos]
-  command = "brew install uv"
+  command = "bootstrap.py fetch-uv"
+  note = "macOS: never `brew install` uv on an older macOS: Homebrew has no ready-made bottle there and builds ~25 packages from source (an hour+, seen 2026-12-08 on macOS 14.6). This route is ready-made, about 1 minute."
+  manual = "curl -LsSf https://astral.sh/uv/install.sh | sh  then  ~/.local/bin/uv python install 3.12"
   status = "verified"
   source = "https://docs.astral.sh/uv/getting-started/installation/"
   checked = "2026-10-02"
@@ -370,14 +376,14 @@ doctor = { smoke = ["npx", "shadcn@latest", "--help"], note = "project-oriented:
   name = "shadcn"
   transport = "stdio"
   command = "npx"
-  args = ["shadcn@latest", "mcp"]
+  args = ["shadcn@4.24.1", "mcp"]
   auth = "none"
-  register = "manual"
+  register = "auto"
   status = "verified"
   source = "https://ui.shadcn.com/docs/mcp"
   checked = "2026-10-02"
   confidence = "medium"
-  by_hand = "Inside the UI project folder: pnpm dlx shadcn@latest mcp init --client claude   (the docs show the pnpm form; the equivalent npx form was not shown verbatim). It writes the project's .mcp.json."
+  by_hand = "Registered for the user (works in any folder: `npx -y shadcn@4.24.1 mcp`, used on a real Mac install 2026-12-08). Per-project alternative from the docs: pnpm dlx shadcn@latest mcp init --client claude (writes the project's .mcp.json)."
   [entry.install.windows]
   command = "npx shadcn@latest mcp init --client claude"
   status = "unverified"
@@ -413,28 +419,28 @@ doctor = { smoke = "search_icons for a common word via the client" }
   name = "avc-iconify"
   transport = "stdio"
   command = "npx"
-  args = ["@osmansiddiquer/iconify-mcp"]
+  args = ["@osmansiddiquer/iconify-mcp@1.0.1"]
   auth = "none"
-  register = "manual"
+  register = "auto"
   status = "unverified"
   source = "https://www.npmjs.com/package/@osmansiddiquer/iconify-mcp (community; no official Iconify MCP found)"
   checked = "2026-10-02"
   confidence = "low"
   by_hand = "Pin an exact version after reading the package; the toolkit also works without it (HyperFrames media-use resolves icons locally)."
   [entry.install.windows]
-  command = "claude mcp add --scope user --transport stdio avc-iconify -- cmd /c npx @osmansiddiquer/iconify-mcp"
+  command = "claude mcp add --scope user --transport stdio avc-iconify -- cmd /c npx @osmansiddiquer/iconify-mcp@1.0.1"
   status = "unverified"
   source = "https://www.npmjs.com/package/@osmansiddiquer/iconify-mcp"
   checked = "2026-10-02"
   confidence = "low"
   [entry.install.macos]
-  command = "claude mcp add --scope user --transport stdio avc-iconify -- npx @osmansiddiquer/iconify-mcp"
+  command = "claude mcp add --scope user --transport stdio avc-iconify -- npx @osmansiddiquer/iconify-mcp@1.0.1"
   status = "unverified"
   source = "https://www.npmjs.com/package/@osmansiddiquer/iconify-mcp"
   checked = "2026-10-02"
   confidence = "low"
   [entry.install.linux]
-  command = "claude mcp add --scope user --transport stdio avc-iconify -- npx @osmansiddiquer/iconify-mcp"
+  command = "claude mcp add --scope user --transport stdio avc-iconify -- npx @osmansiddiquer/iconify-mcp@1.0.1"
   status = "unverified"
   source = "https://www.npmjs.com/package/@osmansiddiquer/iconify-mcp"
   checked = "2026-10-02"
@@ -460,6 +466,28 @@ doctor = { smoke = "presence-only check of PEXELS_API_KEY; no call is made by do
   checked = "2026-10-02"
   confidence = "high"
   where_credentials_go = "OS user environment variable PEXELS_API_KEY (student creates the key on pexels.com by hand)"
+  note = "2026-12-08 (real student install): pexels.com said issuing NEW API keys is paused. A student who has no key yet uses Pixabay (`add pixabay`), same job, free key now. Existing Pexels keys keep working."
+
+[[entry]]
+id = "pixabay"
+kind = "api"
+name = "Pixabay (REST API; free key)"
+role = "stock video/photos/music (the route while Pexels issues no new keys)"
+addons = ["stock-media"]
+profiles = ["optional"]
+cost = "free"
+terms = "100 requests per 60 s per key; results must be cached 24 h; download the files you use (no hotlinking); Pixabay Content License per asset (commercial use allowed, no identifiable trademarks/people in a way that implies endorsement)"
+license = "Pixabay Content License per asset"
+security = "API key = secret: environment variable only"
+doctor = { smoke = "presence-only check of PIXABAY_API_KEY; no call is made by doctor" }
+  [entry.api]
+  env_var = "PIXABAY_API_KEY"
+  auth = "env-var"
+  status = "verified"
+  source = "https://pixabay.com/api/docs/ (key shown on that page after signing in; limits and caching rule read 2026-12-09)"
+  checked = "2026-12-09"
+  confidence = "high"
+  where_credentials_go = "OS user environment variable PIXABAY_API_KEY (student signs in on pixabay.com, the key is shown on pixabay.com/api/docs, the student stores it themselves)"
 
 [[entry]]
 id = "magic-21st"
@@ -675,29 +703,29 @@ notes = "Prefer native headless bpy for deterministic batch jobs. Do NOT use the
   existing_names = ["blender"]
   transport = "stdio"
   command = "uvx"
-  args = ["mcp-for-blender"]
+  args = ["mcp-for-blender==2.5.0"]
   env = { DISABLE_TELEMETRY = "true" }
   auth = "none"
-  register = "manual"
+  register = "auto"
   status = "verified"
   source = "https://pypi.org/pypi/mcp-for-blender/json (2.1.3, MIT) ; https://github.com/ahujasid/blender-mcp"
   checked = "2026-10-02"
   confidence = "high"
-  by_hand = "uvx mcp-for-blender install-addon ; in Blender: Edit > Preferences > Add-ons > enable 'MCP for Blender'; N panel > MCP for Blender > Connect."
+  by_hand = "The connector is registered; Blender itself needs its add-on once: 1) run `uvx mcp-for-blender==2.5.0 install-addon` (copies the add-on into Blender). 2) Open Blender > Edit > Preferences > Add-ons > tick 'MCP for Blender'. 3) In the 3D view press N > tab 'MCP for Blender' > Start MCP Server. Then ask the agent to check the scene; 'Could not connect to Blender at localhost:9876' means step 3 is not done. Blender must stay open while the agent works in it."
   [entry.install.windows]
-  command = "claude mcp add --scope user --transport stdio --env DISABLE_TELEMETRY=true avc-blender -- cmd /c uvx mcp-for-blender"
+  command = "claude mcp add --scope user --transport stdio --env DISABLE_TELEMETRY=true avc-blender -- cmd /c uvx mcp-for-blender==2.5.0"
   status = "verified"
   source = "https://github.com/ahujasid/blender-mcp (README Windows variant: cmd /c uvx)"
   checked = "2026-10-02"
   confidence = "medium"
   [entry.install.macos]
-  command = "claude mcp add --scope user --transport stdio --env DISABLE_TELEMETRY=true avc-blender -- uvx mcp-for-blender"
+  command = "claude mcp add --scope user --transport stdio --env DISABLE_TELEMETRY=true avc-blender -- uvx mcp-for-blender==2.5.0"
   status = "verified"
   source = "https://github.com/ahujasid/blender-mcp"
   checked = "2026-10-02"
   confidence = "medium"
   [entry.install.linux]
-  command = "claude mcp add --scope user --transport stdio --env DISABLE_TELEMETRY=true avc-blender -- uvx mcp-for-blender"
+  command = "claude mcp add --scope user --transport stdio --env DISABLE_TELEMETRY=true avc-blender -- uvx mcp-for-blender==2.5.0"
   status = "verified"
   source = "https://github.com/ahujasid/blender-mcp"
   checked = "2026-10-02"
@@ -714,35 +742,35 @@ cost = "paid (Tripo account and credits; free-tier output is CC BY 4.0 non-comme
 gate = "paid-spend-gate"
 terms = "Tripo's plan terms decide commercial use: read them before client work; keep the generated-mesh manifest (agent-content/references/three-d-routes.md)"
 license = "MIT (server); generated models per Tripo's terms"
-security = "alpha, small project: pin the exact version. The Tripo API key is a secret: set it yourself where the project's README / the Tripo add-on says, never in chat. The README does not name an environment variable, so the toolkit checks none."
+security = "alpha, small project: exact version pinned, and `--with mcp<2` (0.1.2 breaks on mcp 2.x, seen 2026-12-08). The Tripo API key is a secret. Read from the code of 0.1.2 (2026-12-09): the server takes the key FROM THE TRIPO BLENDER ADD-ON over localhost:9876 (command get_tripo_apikey), not from an environment variable. So the student creates the key at https://developers.tripo3d.ai/en/keys (a developer site with its own sign-in by email code, separate from tripo3d.ai) and pastes it into the Tripo add-on panel inside Blender, never into the chat. Port 9876 is also the Blender MCP add-on's port: turn on only one of the two add-ons at a time."
 doctor = { smoke = "client status connected; list the tools only (read-only). Never call a generation tool to test." }
 notes = "Blender is the default 3D builder and works without this: Tripo is used only if the student connected it (INSTALL.md install-10). Official repo github.com/VAST-AI-Research/tripo-mcp (MIT; PyPI tripo-mcp 0.1.2, released 2025-04-12; the README says alpha, Tripo Blender add-on integration). Blender MCP has its own Tripo option in its premium tier; this entry is the standalone route."
   [entry.mcp]
   name = "avc-tripo"
   transport = "stdio"
   command = "uvx"
-  args = ["tripo-mcp==0.1.2"]
+  args = ["--with", "mcp<2", "tripo-mcp==0.1.2"]
   auth = "none"
   register = "manual"
   status = "verified"
   source = "https://github.com/VAST-AI-Research/tripo-mcp (README: uvx tripo-mcp) ; https://pypi.org/pypi/tripo-mcp/json (0.1.2, MIT, Python >=3.10)"
   checked = "2026-10-04"
   confidence = "medium"
-  by_hand = "Read the project's README first (alpha). Install Blender and the Tripo Blender add-on, then register the server; the README does not say where the API key goes - set it yourself as the README / Tripo's page says, never in chat."
+  by_hand = "1) Create the key at https://developers.tripo3d.ai/en/keys (its own sign-in, a code by email; the tripo3d.ai account alone is not enough). 2) In Blender install the Tripo add-on, open its panel (N), paste the key there (not in the chat), start it. 3) Turn the Blender MCP add-on OFF while Tripo runs (both use port 9876)."
   [entry.install.windows]
-  command = "claude mcp add --scope user --transport stdio avc-tripo -- cmd /c uvx tripo-mcp==0.1.2"
+  command = "claude mcp add --scope user --transport stdio avc-tripo -- cmd /c uvx --with \"mcp<2\" tripo-mcp==0.1.2"
   status = "verified"
   source = "https://github.com/VAST-AI-Research/tripo-mcp (README: uvx tripo-mcp; Windows cmd /c wrapper as for the other uvx servers)"
   checked = "2026-10-04"
   confidence = "medium"
   [entry.install.macos]
-  command = "claude mcp add --scope user --transport stdio avc-tripo -- uvx tripo-mcp==0.1.2"
+  command = "claude mcp add --scope user --transport stdio avc-tripo -- uvx --with \"mcp<2\" tripo-mcp==0.1.2"
   status = "verified"
   source = "https://github.com/VAST-AI-Research/tripo-mcp"
   checked = "2026-10-04"
   confidence = "medium"
   [entry.install.linux]
-  command = "claude mcp add --scope user --transport stdio avc-tripo -- uvx tripo-mcp==0.1.2"
+  command = "claude mcp add --scope user --transport stdio avc-tripo -- uvx --with \"mcp<2\" tripo-mcp==0.1.2"
   status = "verified"
   source = "https://github.com/VAST-AI-Research/tripo-mcp"
   checked = "2026-10-04"
@@ -758,7 +786,7 @@ addons = ["asr-cpu"]
 profiles = ["optional"]
 cost = "free (local compute)"
 license = "MIT (library); model weights have their own licence"
-pip_spec = "faster-whisper==1.2.1"
+pip_spec = "faster-whisper==1.2.1 huggingface_hub>=0.25"  # hub: --fetch-model needs it (missing on a real Mac install, 2026-12-08)
 venv = "asr-cpu"
 status = "verified"
 source = "https://pypi.org/pypi/faster-whisper/json (1.2.1, MIT, Python >=3.9)"
@@ -870,7 +898,8 @@ doctor = { smoke = ["yt-dlp", "--version"] }
   checked = "2026-10-02"
   confidence = "high"
   [entry.install.macos]
-  command = "brew install yt-dlp"
+  command = "uv tool install yt-dlp"
+  manual = "brew install yt-dlp (only when Homebrew has a ready-made bottle for this macOS)"
   status = "verified"
   source = "https://github.com/yt-dlp/yt-dlp/wiki/Installation"
   checked = "2026-10-02"

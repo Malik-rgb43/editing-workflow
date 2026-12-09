@@ -1,16 +1,16 @@
-# Client warehouse (optional) - one review room for every client video
+# Client warehouse (on by default) - one review room for every client video
 
-> Written 2026-10-17, updated 2026-10-23. The warehouse was written by Gabriel Gelman (`https://github.com/GabrielGel/video-warehouse`, commit 2cc04d2) and a copy ships with this toolkit in `tools/warehouse/` (see NOTICE). It is **off until you turn it on**: `tools/warehouse_link.py` turns it on, finds it and runs its commands. Hebrew: [docs/he/client-warehouse.md](../he/client-warehouse.md).
+> Written 2026-10-17, updated 2026-10-23. The warehouse was written by Gabriel Gelman (`https://github.com/GabrielGel/video-warehouse`, commit 2cc04d2) and a copy ships with this toolkit in `tools/warehouse/` (see NOTICE). Since 2026-12-09 it is **on by default** (it is the review room the course shows): `tools/warehouse_link.py` finds it and runs its commands, and `set --off` turns it off. Hebrew: [docs/he/client-warehouse.md](../he/client-warehouse.md).
 
 <!-- step: client-warehouse-01 -->
 ## client-warehouse-01 - What it is, and when you want it
 The warehouse is one local page for all your clients' videos: a frame-accurate player for drafts, numbered notes with drawings on the frame, versions (V1, V2, V3, ...), footage intake from a memory card, and an archive of the finished videos. Everything runs on your computer (`127.0.0.1`), with no cloud and nothing to install beyond Python and FFmpeg.
 
-You want it when you edit for clients and keep coming back to the same project: the notes, the versions and the drawings stay where they were, so a client who returns after two months finds everything. You do not need it for a single video: without it the notes page of `revision-notes-handler` does the same review for one draft, and everything in this toolkit works as written.
+You want it when you edit for clients and keep coming back to the same project: the notes, the versions and the drawings stay where they were, so a client who returns after two months finds everything. It is also the review page for a single video: every draft opens there (the older plain notes page was removed on 2026-12-09).
 
 <!-- step: client-warehouse-02 -->
 ## client-warehouse-02 - Turn it on
-It needs Windows, Python 3.10+, and `ffmpeg` + `ffprobe` on the PATH. Nothing is installed or changed until you say yes. Then:
+It runs on Windows and macOS (card intake from a memory card and the Desktop launcher are Windows-only), with Python 3.10+ and `ffmpeg` + `ffprobe` on the PATH. It is already on; these set your client folders and a launcher, or turn it on again after `set --off`:
 
 ```
 python tools/warehouse_link.py set --bundled
@@ -36,10 +36,10 @@ Not connected, nothing changes. Connected, only the channel changes; the ledger,
 |---|---|---|
 | Session start | the hook lists your projects | it also lists projects whose notes or approval arrived while the agent was away (read-only `inbox`) |
 | New footage | `new_project.py` copies it | you press "📥 קליטת חומר" on the page (copy from the card with a SHA-256 check, or link footage already in your library); say "יש גלם חדש במחסן: <slug>" and intake continues in that project, nothing is copied twice |
-| A draft is rendered | `notes_board.py serve` | `warehouse_link.py run -- add <project> <draft>`, the page opens in the browser pane, and `run -- wait <project>` hands back your notes |
+| A draft is rendered | (notes in chat) | `warehouse_link.py run -- add <project> <draft>`, the page opens in the browser pane, and `run -- wait <project>` hands back your notes |
 | Your notes | numbered notes with times | numbered notes with a kind (fix / keep exactly as is / consider), exact times, frame strips and your drawings; the agent looks at every drawing before it diagnoses |
 | A fix is done | the next draft is presented | `run -- reply <project> <note> --text "..." --resolve` answers each note on the page, and the new render becomes the next version |
-| You approve | `approved` from the notes page | the same `approved` from the page; the delivery render and QA run as before, and `final/` shows in the warehouse |
+| You approve | `approved` said in chat | the same `approved` from the page; the delivery render and QA run as before, and `final/` shows in the warehouse |
 | Approved and delivered | the files stay in `final/` | the skill `approved-to-client-folder` hard-links the video into your client folder's `מוכנים` with a clear name |
 | Months later | open the project folder | `inbox` shows what the client sent; the old rounds and drawings are still on the page |
 

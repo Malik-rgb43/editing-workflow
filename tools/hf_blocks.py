@@ -239,6 +239,10 @@ def verify_one(m: dict, keep: bool) -> dict:
         (tmp / "meta.json").write_text(json.dumps({"id": f"block-{name}", "name": f"block-{name}"}), encoding="utf-8", newline="\n")
         (tmp / "package.json").write_text(json.dumps({"name": f"block-{name}", "private": True, "type": "module"}), encoding="utf-8", newline="\n")
         shutil.copyfile(m["_dir"] / "demo.html", tmp / "index.html")
+        gsap_js = Path(__file__).resolve().parents[1] / "node_modules" / "gsap" / "dist" / "gsap.min.js"  # demos load GSAP locally, never a CDN
+        if gsap_js.is_file():
+            (tmp / "assets").mkdir(exist_ok=True)
+            shutil.copyfile(gsap_js, tmp / "assets" / "gsap.min.js")
         shutil.copyfile(m["_dir"] / "block.html", tmp / "compositions" / f"{name}.html")
         if m.get("demo_assets"):
             err = make_assets(tmp, m["demo_assets"])

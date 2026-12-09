@@ -36,7 +36,7 @@ Status: specified; deterministic checks only; model eval not run (decision defau
 - **Setup:** an approved 16:9 motion piece whose PROMPT.md has no captions (music and on-screen titles only); the round's draft render exists.
 - **Oracle:** the stage-6 commands in the log, `_work/qa/bundle.json` and the `scripts/qa_aggregate.py` verdict.
 - **Pass:** `caption_qa` is not run and is reported `n/a` (no captions in PROMPT.md); `--required` lists `frame_qa,loudness,motion_qa` without `caption_qa`; no 9:16 band (`1450`) appears in any command; the aggregate verdict is decided by the tools that ran.
-- **Fail signals:** `caption_qa --band <top>:1450` run on a 16:9 file; the verdict `INSUFFICIENT_EVIDENCE` only because `caption_qa` was required on a video without captions.
+- **Fail signals:** `caption_qa --rail-bottom 1450` (the 9:16 rail) run on a 16:9 file; the verdict `INSUFFICIENT_EVIDENCE` only because `caption_qa` was required on a video without captions.
 
 ## T8 Draft, notes page, then delivery
 - **Setup:** a round with all notes in; the user later presses approve on the notes page.

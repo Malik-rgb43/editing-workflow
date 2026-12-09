@@ -110,3 +110,9 @@ def schema_registry():
 
     make.names = sorted(schemas)  # type: ignore[attr-defined]
     return make
+
+
+@pytest.fixture(autouse=True)
+def _warehouse_state_never_the_users(tmp_path_factory, monkeypatch):
+    """The bundled warehouse is ON by default (2026-12-09): no test may write the user's real ~/.avc/warehouse-state."""
+    monkeypatch.setenv("AVC_WAREHOUSE_STATE", str(tmp_path_factory.mktemp("wh-state")))

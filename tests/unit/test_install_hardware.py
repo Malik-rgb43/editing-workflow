@@ -103,7 +103,7 @@ def test_auto_cpu_route_can_be_switched_off_and_never_downloads_weights(env):
     assert not env.fake.actions("uv", "pip")
     env.run("apply", "--yes", "--local", expect=0)
     assert env.fake.actions("uv", "pip")  # the CPU route is set up only after the student chose to work locally
-    assert not [c for c in env.fake.calls if any("huggingface" in a for a in c)]
+    assert not [c for c in env.fake.calls if c[:3] != ["uv", "pip", "install"] and any("huggingface" in a for a in c)]  # the huggingface_hub PACKAGE is fine; weights never
 
 
 def test_defaults_carry_no_vendor_or_hardware_specific_choice(env):

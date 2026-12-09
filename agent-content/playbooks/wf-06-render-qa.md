@@ -30,13 +30,13 @@
 
 | # | Stage | Tool | Time `[OM]` | Gate (do not continue without) |
 |---|---|---|---|---|
-| 1 | static preflight | `hf_preflight --strict` + `grep -n 'data-start="-' index.html compositions/*.html` + the ledger-id check | 2–5 s | 0 errors; warnings fixed or reasoned |
-| 2 | engine check | `cd hf && set -o pipefail && timeout 900 render_lock run -- npx hyperframes check --timeout 600000 \| tee ../_work/check.log` | 1–5 min (up to 15 with grade shaders); 14–15 s on a 30 s synthetic composition (E12) | exit 0 |
+| 1 | static preflight | `python tools/hf_preflight.py <project>/hf --strict` + `grep -n 'data-start="-' index.html compositions/*.html` + the ledger-id check | 2–5 s | 0 errors; warnings fixed or reasoned |
+| 2 | engine check | `cd hf && set -o pipefail && timeout 900 python <toolkit>/tools/render_lock.py run --job check -- npx hyperframes check --timeout 600000 \| tee ../_work/check.log` (`<toolkit>` = the folder `python install/bootstrap.py where` prints) | 1–5 min (up to 15 with grade shaders); 14–15 s on a 30 s synthetic composition (E12) | exit 0 |
 | 3 | snapshots | `hyperframes snapshot --at t1,t2,t3,t4,t5 --describe false` | 1–2 min per bundle; 6.3 s for 3 frames (E12) | every point looked at |
-| 4 | range renders | `hf_segment --from 26.0 --to 28.5 --qa` | 2–4 min per range | `frame_qa` clean on each range |
-| 5 | **ONE full render** | `touch _work/.render_start` then `hf_deliver --name <name> --draft --sheet` | 8–13 min (4–21 observed) for a premium 40 s | `hf_deliver` verify PASS |
+| 4 | range renders | `python tools/hf_segment.py <project>/hf --from 26.0 --to 28.5 --qa` | 2–4 min per range | `frame_qa` clean on each range |
+| 5 | **ONE full render** | `python tools/hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report`, `touch _work/.render_start`, then `python tools/hf_deliver.py render <project>/hf --name <name> --draft --mix assets/mix.wav` (`--mix` takes ONLY the wav that `hf_mix` wrote (never `cues.json`)); contact sheet separately with `python tools/sheet.py` | 8–13 min (4–21 observed) for a premium 40 s | `hf_deliver` verify PASS |
 | 6 | automatic QA on the **new file** | `frame_qa` · `caption_qa` · `motion_qa` · `face_center audit` (speaker) · `color_check` (speaker) | 2–4 min | every tool `PASS` with coverage, 0 flags |
-| 7 | visual review + critic | the 4-axis review on all-frame sheets; the independent critic with the type rubric | 10–15 min + tokens; critic ≈ 10 min | no blocker/major; rubric gate |
+| 7 | visual review + critic | the 4-axis review on all-frame contact sheets (`tools/sheet.py`); the independent critic with the type rubric | 10–15 min + tokens; critic ≈ 10 min | no blocker/major; rubric gate |
 | 8 | **one fix round** | back to stages 1–4 on the **changed ranges only**, then ONE more full render (5) → 6 → 7 on corrected ranges | ≤ 45 min | no more full renders this round |
 
 **Where snapshots go:** the middle of every transition, the first frame of every scene, every new effect **at peak intensity** (a morph at 25/50/75 %), every keyword at full size (look-alike letters), a speaker at the peak of every zoom. Snapshots do **not** prove cuts (video is not synced around cuts): only a render does.
@@ -45,25 +45,28 @@
 
 ### 3.1 Stage 5 — the one full render
 
-`hf_deliver` strips `data-hf-id`, runs preflight (stops on an error), renders **under the lock** (final `--quality delivery --browser-gpu --sdr`; draft `--quality draft --gpu --sdr` on the reference machine's host — the AMF hardware encode is for drafts only), raises the encoder timeout, applies the **stale-file guard** (an output older than the run start stops the run), muxes `assets/mix.wav` over the picture (or two-pass loudnorm of the render's own audio, video stream copied), crops back from the 1088 authoring width, then **verifies**: duration ±1 frame, −14 ± 0.5 LUFS, TP ≤ −1, no black segment ≥ 2 frames, no dead right-edge band (house presets). **The draft must land in `_work/drafts/`**; if the tool wrote it elsewhere, move it at once — `final/` holds finals and `manifest.json` only. Render settings measured on OM (40 s heavy fixture, E11): 1 / 2 / 4 / 8 workers = 132.6 / 113.5 / 92.8 / 88.1 s; browser GPU −8 to −12 %; `--gpu` AMF encode and draft mode did **not** help; capture is the bottleneck (2–3 of 16 logical cores used); a CSS-scaled 720p proxy −20 %.
+`hf_deliver` strips `data-hf-id`, runs preflight (stops on an error), renders **under the lock** (final `--quality delivery --sdr`; draft `--quality draft --sdr`; GPU flags such as `--browser-gpu`, or `--gpu` for drafts on the reference machine's AMD host, only through `--render-cmd`), raises the encoder timeout, applies the **stale-file guard** (an output older than the run start stops the run), muxes `assets/mix.wav` over the picture (or two-pass loudnorm of the render's own audio, video stream copied), crops back from the 1088 authoring width, then **verifies**: duration ±1 frame, −14 LUFS (verify default ±1.0 LU, `--lufs-tol`; `qa_aggregate.py` ±0.5), TP ≤ −1, no black segment ≥ 2 frames, no dead right-edge band (house presets). **The draft must land in `_work/drafts/`**; if the tool wrote it elsewhere, move it at once — `final/` holds finals and `manifest.json` only. Render settings measured on OM (40 s heavy fixture, E11): 1 / 2 / 4 / 8 workers = 132.6 / 113.5 / 92.8 / 88.1 s; browser GPU −8 to −12 %; `--gpu` AMF encode and draft mode did **not** help; capture is the bottleneck (2–3 of 16 logical cores used); a CSS-scaled 720p proxy −20 %.
 
 ### 3.2 Stage 6 — automatic QA (commands schematic)
 
 ```bash
-V="projects/<name>/_work/drafts/<name>_draft_9x16.mp4"; Q="projects/<name>/_work/qa/v3"
+V="projects/<name>/_work/drafts/<name>_social_main_9x16.mp4"; Q="projects/<name>/_work/qa/v3"   # draft name = <name>_<platform>_<hook>_<aspect>, defaults social/main/9x16
 [ "$V" -nt "projects/<name>/_work/.render_start" ] || { echo "STALE FILE"; exit 1; }   # stale-file guard
-frame_qa "$V" --out "$Q/frames"            # every frame: black/pop/flash/hold/cut/double-jump + all-frame sheets
-caption_qa "$V" --band 1150:1450 --x 140:888   # band/x per layout; the tool's defaults fit one project
-face_center audit "$V" --tol 30            # speaker only; WHOLE film; candidates confirmed on frames
-motion_qa "$V" --out "$Q/motion"           # camera stutter that frame_qa cannot see
-color_check "$V" --step 2 [--ignore a-b]   # speaker only; a named preset, not universal; --ignore = a beat drained on purpose
+python tools/frame_qa.py "$V" --json-out "$Q/frame_qa.json" [--allow T0-T1] [--allow-black-edge N]   # every frame: black/pop/flash/hold/cut
+python tools/caption_qa.py "$V" --roi 0.13,0.60,0.82,0.755 --json-out "$Q/caption_qa.json"   # roi = fractions x0,y0,x1,y1 (9:16: x 140-888, y 1150-1450)
+python tools/caption_qa.py "$V" --cues <caption boxes json> --rail-bottom 1450 --json-out "$Q/caption_rail.json"   # rail + collisions
+python tools/face_center.py source "$V" -o "$Q/faces.json"                    # speaker only; WHOLE film
+python tools/face_center.py audit "$Q/faces.json" --tol 30 --json-out "$Q/face_center.json"   # candidates confirmed on frames
+python tools/motion_qa.py "$V" --json-out "$Q/motion_qa.json"                 # camera stutter that frame_qa cannot see
+python tools/color_check.py "$V" -o "$Q/color.json" --step 2 [--ignore a-b]   # speaker only; --ignore = a beat drained on purpose
+python tools/sheet.py "$V" -o "$Q/sheet_all.jpg" --every 1 --cols 12 --tile-width 180   # all-frame contact sheet for the review (frame_qa writes only its JSON)
 ```
 
 Thresholds are **house presets** (`bands.json` → `qa_tool_thresholds`). Every report starts with the **file name, its time and the coverage** (decoded vs expected frames). **Every flag is fixed, or its reason is written in `hf/QA.md` as a time-bounded exemption tied to a ledger row** (approved-intentional / known non-blocking / missing check / blocker). **Never present a file with an unexplained flagged frame.** Known blind spots to cover by eye or by another layer: a one-frame object vanish at a reveal; caption plate overlap; a number's intermediate value; a stale deliverable ([cheap-first-qa.md](../techniques/cheap-first-qa.md) §4).
 
 ### 3.3 Stages 7–8 — review and critic
 
-1. **Four axes** ([visual-review-4-axis.md](../benchmarks/visual-review-4-axis.md)) on the `frame_qa` sheets. **Scale to the film: under 20 s a self-review; 20 s or more or a client delivery → ONE reviewer, continued between rounds; derivatives axes 1 and 4 only** (4 agents × every frame × 4 rounds burned the quota in two sessions) `[CONFLICT]` resolved to the later rule.
+1. **Four axes** ([visual-review-4-axis.md](../benchmarks/visual-review-4-axis.md)) on the all-frame contact sheets (`tools/sheet.py`; `frame_qa` writes only JSON). **Scale to the film: under 20 s a self-review; 20 s or more or a client delivery → ONE reviewer, continued between rounds; derivatives axes 1 and 4 only** (4 agents × every frame × 4 rounds burned the quota in two sessions) `[CONFLICT]` resolved to the later rule.
 2. **Independent critic** per the type rubric ([critic-brief.md](../benchmarks/critic-brief.md)): a separate agent that did not build the film; given the author's past notes; coverage declared; **round ≥ 2 reviews changed ranges only**; max 3 rounds then present with open gaps.
 3. **Concept-fidelity gate:** fill `hf/QA.md` for **every ledger row** — `| ID | check result | at (s/frame) | evidence | ok / x / n/a / not_run |` using the check kinds in [concept-ledger.md](../techniques/concept-ledger.md) §2. An `x` is fixed, or listed as a numbered gap with the reason — never silent.
 4. **Wait for ALL reviewers** before any patch or render (a render was killed because it started for one fix while two reviewers were still running). A critic that finds something new that a static check could have found ⇒ **add that check to stage 1**.
@@ -120,7 +123,7 @@ Gate record → `hf/QA.md` "Gate log". **`PASS` from `hf_deliver` proves mux, lo
 
 | Type | Delta |
 |---|---|
-| **talking-head** | `face_center audit` 0 ranges (tolerance 30 px, whole film); `motion_qa` 0 ranges; `color_check`; `source_cuts` before the build and a cover check; the assembled-VO `join_diff`; `caption_qa --band <top>:1450`; caption-vs-mouth and overlay-vs-face overlap per frame; a stock audit (foreign text/locale; a stranger under "I" is a credibility gate) |
+| **talking-head** | `face_center audit` 0 ranges (tolerance 30 px, whole film); `motion_qa` 0 ranges; `color_check`; `source_cuts` before the build and a cover check; the assembled-VO `join_diff`; `caption_qa.py --cues <caption boxes json> --rail-bottom 1450`; caption-vs-mouth and overlay-vs-face overlap per frame; a stock audit (foreign text/locale; a stranger under "I" is a credibility gate) |
 | **testimonial** | the claims table: every spoken number is on screen and every proof matches; consent record; no altered screenshots; the opening is the result; `caption_qa`; noise/mix listening |
 | **ad-promo** | mute test; safe-zone overlay snapshots at hook, offer and end card; the offer ×3; music/SFX licence rows; `hf_deliver` TP gate (the author's own ads had 7 of 10 at ≥ 0 dBTP); compliance rows; hook variants checked per output |
 | **motion-graphics** | the **three tables** are the QA checklist; snapshots of **every** transition; a beat test (hit offsets in frames); event gaps ≤ the ledger value; `motion_qa` candidates confirmed on frames (UI builds read as jitter); no accent before its frame |

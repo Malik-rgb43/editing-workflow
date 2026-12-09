@@ -23,7 +23,7 @@ Load when you are about to change project files for a round, or choose how to ve
 A global rule is verified at every occurrence (a segment or a snapshot each). Modelled machine time for a six-note round: about 240 s with Studio-first review vs about 430 s without (E12 model; not a measured saving for you).
 
 ## 3. One draft render per round
-Each round: check in Studio, then ONE draft render (`python tools/hf_deliver.py ... --draft`), which is the round's one full render, then the notes page on that file. The delivery render runs only after the notes page returns `approved` (`render-qa-delivery` stage 5).
+Each round: check in Studio, then ONE draft render (`python tools/hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report`, then `python tools/hf_deliver.py render <project>/hf --name <name> --draft --mix assets/mix.wav`; `--mix` takes ONLY the wav that `hf_mix` wrote (never `cues.json`)), which is the round's one full render, then the notes page on that file. The delivery render runs only after the notes page returns `approved` (`render-qa-delivery` stage 5).
 - Collect first ("collecting notes 5 more minutes, then I fix and render"): diagnose and patch while the user types, render segments only.
 - Before the render: all reviewers returned, lock free (`render_lock status`), no heavy agent running, Studio closed or ids stripped, assets in.
 - Long job (> 3 min): benchmark one unit, one-line ETA in chat, `timeout` (3 x ETA), background with a log and a `STATE` line, heartbeat every ~5 min, watchdog (0 frames after 3 min or no progress for 10 min: kill your own process tree, check the lock, one snapshot, retry once). The user must never have to ask "what about the render?".
@@ -32,10 +32,10 @@ Each round: check in Studio, then ONE draft render (`python tools/hf_deliver.py 
 
 ## 4. Audio-only branch
 ```
-python tools/hf_mix.py "projects/<name>/hf" --report
-python tools/hf_deliver.py "projects/<name>/hf" --name <name> --skip-render
+python tools/hf_mix.py projects/<name>/hf/cues.json -o projects/<name>/hf/assets/mix.wav --report
+python tools/hf_deliver.py render projects/<name>/hf --name <name> --skip-render --mix assets/mix.wav
 ```
-Fix the cue file (SFX gain, ducking, bed), remix, remux onto the existing raw render: about 1-2 min instead of 10+. `--skip-render` skips the freshness and preflight guards in the original tool: confirm the picture did not change since the raw render was made. Measure length, onset and loudness on the new file (no step above +3 LU at a cut unless asked).
+Fix the cue file (SFX gain, ducking, bed), remix (`--mix` takes ONLY the wav that `hf_mix` wrote (never `cues.json`)), remux onto the existing raw render: about 1-2 min instead of 10+. `--skip-render` skips the freshness and preflight guards in the original tool: confirm the picture did not change since the raw render was made. Measure length, onset and loudness on the new file (no step above +3 LU at a cut unless asked).
 
 ## 5. Traps
 | Trap | Cause | Fix |

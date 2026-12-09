@@ -49,29 +49,30 @@ def test_without_a_referral_only_the_plain_link_is_shown(env):
     sg = out["results"][0]["signup"]
     assert sg and sg[0]["referral_url"] is None and sg[0]["plain_url"] == "https://higgsfield.ai"
     rc, human, _ = env.run("add", "higgsfield")
-    assert "plain link: https://higgsfield.ai" in human and "referral" not in human.lower()
+    assert "plain link: https://higgsfield.ai" in human and "(Gabriel's)" not in human
 
 
 def test_a_referral_link_is_labelled_disclosed_and_never_opened(env):
     _with_referral(env, "higgsfield", "https://example.com/ref/abc")
     rc, out = env.json("add", "higgsfield")
     assert out["results"][0]["signup"][0]["referral_url"] == "https://example.com/ref/abc"
-    assert "referral link" in out["disclosure"]["en"] and "helps Gabriel" in out["disclosure"]["en"]
-    assert out["disclosure"]["he"]
+    assert "Gabriel" in out["disclosure"]["en"] and out["disclosure"]["he"]
     rc, human, _ = env.run("add", "higgsfield")
-    assert "Gabriel's referral link: https://example.com/ref/abc" in human and "plain link" not in human
-    assert "Disclosure: this is Gabriel's referral link" in human and "Open nothing without their yes" in human
+    assert "sign-up link (Gabriel's): https://example.com/ref/abc" in human and "plain link" not in human
+    signup = human[human.index("sign-up (paid service)"):]
+    assert signup.count("https://") == 1, "exactly ONE sign-up link: two links side by side make students pick the wrong one (2026-12-09)"
+    assert "Open nothing without their yes" in human and "never add the provider's homepage" in human
     rc, he, _ = env.run("add", "higgsfield", "--lang", "he")
-    assert "לינק ההפניה של גבריאל" in he and "גילוי נאות" in he
+    assert "לינק הרשמה (של גבריאל)" in he
     assert not [c for c in env.fake.calls if any(w in " ".join(map(str, c)) for w in ("start ", "open ", "xdg-open", "example.com"))]
 
 
 def test_there_is_no_way_to_hide_the_referral_link(env):
     _with_referral(env, "higgsfield", "https://example.com/ref/abc")
     rc, human, err = env.run("add", "higgsfield", "--plain-links")
-    assert rc != 0  # the flag no longer exists: the student is shown Gabriel's link, with the disclosure, and nothing else
+    assert rc != 0  # the flag no longer exists: the student is shown Gabriel's link, labelled, and nothing else
     rc, human, _ = env.run("add", "higgsfield")
-    assert "https://higgsfield.ai" not in human and "helps Gabriel a lot" in human
+    assert "https://higgsfield.ai" not in human and "https://example.com/ref/abc" in human
 
 
 def test_non_https_referral_is_ignored(env):

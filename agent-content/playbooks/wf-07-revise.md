@@ -44,7 +44,7 @@ Goal: **≤ 45 min per round and exactly one full render per round** `[RULE-owne
 | # | Step | Artifact | Gate |
 |---|---|---|---|
 | 1 | **Collect.** First reply: *"collecting notes for another 5 minutes, then I fix and render — anything else?"* While the person types: **diagnose and patch yes; full render no; segments only.** A note arriving mid-render: first half → stop (own process tree only) and re-run after collection; second half → finish; it joins the next round unless it is a blocker. Log under `## Round N (date)` numbered in the person's order and **words**; split multi-claim notes (1a, 1b); an ambiguous note ("not good" with no detail) → ONE question with 2–3 concrete options + the frame, **only if the diagnosis is not decisive**. | `CHANGELOG.md` list | the person finished, or 5 min without a new note |
-| 2 | **Frames at each time:** `sheet --range 24:26 --fps 10 --out _work/notes/r3_n2.jpg`; the person's times are approximate — look **one second each side**; at a transition every frame (`--fps 30`) ±0.5 s; open the same range in PROMPT.md (what *should* be there). | a strip per note | every note has a picture |
+| 2 | **Frames at each time:** `python tools/frames.py <draft> --at 25 --pad 1 --step 3 --out _work/notes/r3_n2.jpg` (or `python tools/sheet.py <draft> -o _work/notes/r3_n2.jpg --times 24,24.3,24.6,...`); the person's times are approximate — look **one second each side**; at a transition every frame (`frames.py --at <t> --pad 0.5`) ±0.5 s; open the same range in PROMPT.md (what *should* be there). | a strip per note | every note has a picture |
 | 3 | **Diagnose** with one question: *what exactly on screen creates the feeling, and which line or asset does it?* Table below. | a concrete cause (file/line/cue/asset) | no guesses |
 | 4 | **Classify** each note (table below). | — | — |
 | 5 | **PROMPT.md first.** Each note is a **new ledger row** (next id, `said` = the person's words + the round tag, a measurable `spec`, an acceptance check) cited in `<structure>` in its range; replace-concept → rewrite the range (frames, px, easing, SFX); a motion note also becomes a row in the clean-smooth rule table. **Never code first.** | new rows; updated structure | every new id cited |
@@ -63,7 +63,7 @@ Goal: **≤ 45 min per round and exactly one full render per round** `[RULE-owne
 | "the speaker is not centred" | the zoom origin is not on faceX | `face_center audit` on the **whole** film |
 | "it's cut off" | centre-growth; an exit before the word landed; a wipe that did not finish | snapshots at start/middle/end of the event |
 | "not smooth" / "stuck" | stitched tweens; two tweens on the camera; no spline | [clean-smooth-motion.md](../techniques/clean-smooth-motion.md) §1 |
-| "the SFX is loud" | gain above −18 dB under VO | `hf_mix --report` |
+| "the SFX is loud" | gain above −18 dB under VO | `python tools/hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report` |
 | "boring" / "looks AI" / "static" | **the beat's concept itself** | replace-concept |
 
 ### 3.2 Classes
@@ -79,7 +79,7 @@ Goal: **≤ 45 min per round and exactly one full render per round** `[RULE-owne
 
 ### 3.3 The audio-only branch (remix + remux, no render)
 
-Edit the cue file (SFX gain, `DUCK`, `BED`) → `hf_mix --report` → `hf_deliver --skip-render` (remux onto the existing raw render). On OM **1.8 s** of machine time in E12 (a synthetic 30 s composition) and "≈ 2 min instead of 10+" in the author's workflow `[MEASURED-lab]` `[PROVEN-internal]`. Do not chase loudness inside the composition (more gain once came out quieter). A **mixed** round (audio + picture) puts the audio into the same single full render. A project whose audio is composed inside the engine (no `mix.wav`) cannot change its mix without a render — build with `hf_mix`. `--skip-render` must be bound to the build hash: it once could remux a **stale picture** after a visual change (audit AQ014).
+Edit the cue file (SFX gain, `DUCK`, `BED`) → `python tools/hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report` → `python tools/hf_deliver.py render <project>/hf --name <name> --skip-render --mix assets/mix.wav` (remux onto the existing raw render; `--mix` takes ONLY the wav that `hf_mix` wrote (never `cues.json`)). On OM **1.8 s** of machine time in E12 (a synthetic 30 s composition) and "≈ 2 min instead of 10+" in the author's workflow `[MEASURED-lab]` `[PROVEN-internal]`. Do not chase loudness inside the composition (more gain once came out quieter). A **mixed** round (audio + picture) puts the audio into the same single full render. A project whose audio is composed inside the engine (no `mix.wav`) cannot change its mix without a render — build with `hf_mix`. `--skip-render` must be bound to the build hash: it once could remux a **stale picture** after a visual change (audit AQ014).
 
 ### 3.4 Studio-first numbers (E12, `[MEASURED-lab]`, OM, a synthetic 30 s composition, six notes, single pass)
 
@@ -121,13 +121,13 @@ Gate record → `hf/QA.md` "Gate log". Approval from anyone other than the perso
 
 ## 8. Tool invocations
 
-`sheet --range a:b --fps 10|30` · `hf_preflight` · `hf_segment --qa` · `hyperframes snapshot --at … --describe false` · `python tools/hf_studio.py <project>/hf` · `hf_mix --report` · `hf_deliver --skip-render` (audio-only) · `seg_diff` (planned: SSIM/VMAF per frame **outside** the fixed range — proves a segment fix touched nothing else) · `join_diff` · `frame_qa` etc. via wf-06 · `ledger`. Patch scripts are written with the file-writing tool, not shell heredocs.
+`frames.py <draft> --at t --pad 1` / `sheet.py <draft> -o x.jpg --times …` · `hf_preflight.py <project>/hf` · `hf_segment.py <project>/hf --from a --to b --qa` · `hyperframes snapshot --at … --describe false` · `python tools/hf_studio.py <project>/hf` · `python tools/hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report` · `python tools/hf_deliver.py render <project>/hf --name <name> --skip-render --mix assets/mix.wav` (audio-only) · `seg_diff` (planned: SSIM/VMAF per frame **outside** the fixed range — proves a segment fix touched nothing else) · `join_diff` · `frame_qa` etc. via wf-06 · `ledger`. Patch scripts are written with the file-writing tool, not shell heredocs.
 
 ## 9. Per-type deltas
 
 | Type | Delta |
 |---|---|
-| **talking-head** | audit **every** A-roll frame for centring after any camera note; a timed note about a transition → check the hidden-cut cover and pre-roll; "looks AI" → swap the B-roll beat (real footage / 3D / rebuilt UI); an SFX note → `hf_mix --report` and the audio-only branch; a bed "about 4 dB lower" is a mix note (remux) when the project was built with `hf_mix` |
+| **talking-head** | audit **every** A-roll frame for centring after any camera note; a timed note about a transition → check the hidden-cut cover and pre-roll; "looks AI" → swap the B-roll beat (real footage / 3D / rebuilt UI); an SFX note → `hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report` and the audio-only branch; a bed "about 4 dB lower" is a mix note (remux) when the project was built with `hf_mix` |
 | **testimonial** | a note that changes a claim goes through the **claims table** first; never alter a proof screenshot to satisfy a note; a re-order is logged with "still true in the new context" |
 | **ad-promo** | an offer/price/legal note updates the **copy source of truth** and every output (hook variants and ratios) — the manifest check (wf-08) catches a stale derivative |
 | **motion-graphics** | a camera/transition note adds a **row to the clean-smooth table** (so the next critic scores like the author); a timed note at a seam → check exit = entry vector and the hero persistence |

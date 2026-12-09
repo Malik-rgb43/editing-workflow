@@ -24,6 +24,7 @@ function h(tag, props, ...kids) {
   return el;
 }
 const I = {
+  mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="M7 4.5l13 7.5-13 7.5z"/></svg>',
   pause: '<svg viewBox="0 0 24 24"><path d="M7 4h3.5v16H7zM13.5 4H17v16h-3.5z" fill="currentColor" stroke="none"/></svg>',
   search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
@@ -293,7 +294,7 @@ async function library(client) {
   app.appendChild(h('div', { class: 'lib' }, side, h('section', { class: 'lib-main' }, head, filt, body)));
 }
 
-async function reveal(path) { try { await api('/api/reveal', { path }); toast('נפתח בסייר הקבצים'); } catch (e) { toast(e.message, 'bad'); } }
+async function reveal(path) { try { await api('/api/reveal', { path }); toast('נפתחה התיקייה'); } catch (e) { toast(e.message, 'bad'); } }
 async function hideFolder(name) { try { await api('/api/library-hide', { name }); toast(`"${name}" הוסתר. אפשר להחזיר ב-config.json`); location.hash = '#/'; route(); } catch (e) { toast(e.message, 'bad'); } }
 function deleteLibFile(i) {
   typedConfirm(`למחוק את "${i.title}"?`, `הקובץ ${i.rel} (${bytes(i.bytes)}) עובר לסל המיחזור של Windows. משם אפשר לשחזר.`, i.title, 'מחק לסל המיחזור',
@@ -478,9 +479,33 @@ async function review(slug, vidWanted) {
   const when = h('span', { class: 'when mono' });
   const drawTools = h('div', { class: 'draw-tools', hidden: true });
   const addBtn = h('button', { class: 'btn primary', onclick: () => addNote() }, 'הוסף הערה');
+  /* dictation: speak the note instead of typing it. Web Speech where the browser has it; otherwise the system's own dictation
+     (Mac: press Fn twice / the microphone key; Windows: Win+H) types into the box just the same. */
+  const micBtn = h('button', { class: 'btn ghost mic', type: 'button', title: 'הקלטה קולית: לדבר את ההערה', 'aria-label': 'הקלטה קולית', 'aria-pressed': 'false' });
+  micBtn.innerHTML = I.mic;
+  const osDictation = () => /Mac/i.test(navigator.platform || navigator.userAgent) ? 'לחצו פעמיים על Fn (או על מקש המיקרופון) ודברו' : 'לחצו Win+H ודברו';
+  let rec = null;
+  micBtn.onclick = () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (rec) { rec.stop(); return; }
+    if (!SR) { ta.focus(); toast('הקלטה קולית: ' + osDictation()); return; }
+    if (!video.paused) video.pause();
+    rec = new SR(); rec.lang = document.documentElement.lang === 'en' ? 'en-US' : 'he-IL'; rec.interimResults = true; rec.continuous = true;
+    const base = ta.value ? ta.value.replace(/\s*$/, ' ') : '';
+    let finalText = '';
+    rec.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript; }
+      ta.value = base + finalText + interim; ta.dispatchEvent(new Event('input'));
+    };
+    rec.onerror = (e) => { toast(e.error === 'not-allowed' ? 'אין הרשאה למיקרופון. ' + osDictation() : 'ההקלטה לא עובדת כאן. ' + osDictation(), 'bad'); };
+    rec.onend = () => { rec = null; micBtn.classList.remove('on'); micBtn.setAttribute('aria-pressed', 'false'); ta.focus(); };
+    try { rec.start(); micBtn.classList.add('on'); micBtn.setAttribute('aria-pressed', 'true'); toast('מקשיב… לחצו שוב על המיקרופון כדי לסיים'); }
+    catch (err) { rec = null; toast('הקלטה קולית: ' + osDictation(), 'bad'); }
+  };
   const composer = h('div', { class: 'composer' },
     h('div', { class: 'comp-row' }, kindSeg, modeSeg, when, h('div', { class: 'grow' }), drawTools),
-    ta, h('div', { class: 'comp-row' }, h('span', { class: 'foot-note' }, 'ההערות נשמרות מיד, ונשלחות ל-Claude רק כשתלחץ "שלח"'), h('div', { class: 'grow' }), addBtn));
+    ta, h('div', { class: 'comp-row' }, h('span', { class: 'foot-note' }, 'ההערות נשמרות מיד, ונשלחות ל-Claude רק כשתלחץ "שלח"'), h('div', { class: 'grow' }), micBtn, addBtn));
 
   /* --- side panel */
   const tabs = h('div', { class: 'tabs' });
@@ -947,7 +972,7 @@ async function review(slug, vidWanted) {
       R.st = r.state; R.rev = r.state.updated_utc;
       statusSel.value = R.st.status;
       renderPanel(); drawMarks();
-      handoff(`יש הערות חדשות במחסן על ${slug} (סבב ${r.round}). תטפל בהן.`, `✓ ${pend.length} הערות נשמרו (סבב ${r.round})`);
+      handoff(`יש הערות חדשות במחסן על ${slug} (סבב ${r.round}). תטפל בהן.`, `✓ ${pend.length} הערות נשלחו (סבב ${r.round})`, r.claude_listening);
     } catch (e) { toast(e.message, 'bad'); renderFoot(); }
   }
   function approve() {
@@ -960,7 +985,7 @@ async function review(slug, vidWanted) {
             const r = await api(`/api/project/${enc(slug)}/approve`, { version: v.id });
             R.st = r.state; R.rev = r.state.updated_utc; Object.assign(v, R.st.versions.find((x) => x.id === v.id));
             statusSel.value = R.st.status; close(); renderPanel(); drawMarks(); confetti();
-            handoff(`אישרתי במחסן את ${v.id} של ${slug}. תמשיך לרינדור הסופי ולמסירה.`, `✓ ${v.id} אושר 🎉`);
+            handoff(`אישרתי במחסן את ${v.id} של ${slug}. תמשיך לרינדור הסופי ולמסירה.`, `✓ ${v.id} אושר 🎉`, r.claude_listening);
           } catch (e) { toast(e.message, 'bad'); }
         } }, icon('check'), 'מאשר')));
     });
@@ -1237,7 +1262,14 @@ async function duplicatesFlow() {
   });
 }
 
-function handoff(msg, title) {  // Claude does not watch the page by itself: the person tells the project's chat, and that chat picks the notes up
+function handoff(msg, title, listening) {  // a chat that runs `wait` gets it by itself; otherwise the person pastes one line into the project's chat
+  if (listening) {
+    modal((box, close) => {
+      box.append(h('h3', {}, title), h('p', {}, 'נשלח ל-Claude ✓ השיחה שלך קיבלה את זה עכשיו, והוא כבר ממשיך לעבוד. אפשר לחזור לשיחה.'),
+        h('div', { class: 'acts' }, h('button', { class: 'btn primary', onclick: close }, 'סגור')));
+    });
+    return;
+  }
   modal((box, close) => {
     box.append(h('h3', {}, title), h('p', {}, 'נשמר במחסן. Claude לא רואה את זה לבד: הוא קורא את ההערות רק כשיש שיחה פתוחה איתו.'),
       h('div', { class: 'keep' }, h('b', {}, 'עכשיו: '), 'פתח את השיחה של הפרויקט עם Claude (או שיחה חדשה), הדבק את ההודעה ושלח. אם כבר יש שיחה שמחכה להערות, היא קיבלה אותן לבד.'),

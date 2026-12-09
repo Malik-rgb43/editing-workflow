@@ -101,7 +101,7 @@ Why not everything at minute 0: matte + Blender + browser capture + generation t
 
 ## 8. Tool invocations (student names per TOOLS_SPEC; flags per `docs/TOOLS.md`)
 
-`new_project` · `doctor` (setup gate, if not yet green) · `ffprobe` · `sheet` (contact sheet of a source for a quick look) · `transcribe` (background, behind the lock) · `source_cuts` (footage, after the transcript — wf-04) · `ledger` (timing ledger line for this stage) · the reference ledger checker (concept-ledger.md §5). Reference analysis through the skill `video-analysis`. Heavy commands: `render_lock run -- <cmd>`.
+`new_project` · `doctor` (setup gate, if not yet green) · `ffprobe` · `sheet` (contact sheet of a source for a quick look) · `transcribe` (background, behind the lock) · `source_cuts` (footage, after the transcript — wf-04) · `ledger` (timing ledger line for this stage) · the reference ledger checker (concept-ledger.md §5). Reference analysis through the skill `video-analysis`. Heavy commands: `render_lock.py run --job <name> -- <cmd>`.
 
 ## 9. Per-type deltas
 

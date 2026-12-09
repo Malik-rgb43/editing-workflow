@@ -84,10 +84,10 @@ The ledger lives **inside `hf/PROMPT.md`** as a `<ledger>` block above the six f
 |---|---|---|
 | length, fps, size | `ffprobe` on the final file | the ffprobe line |
 | position / size | snapshot at t → bounding box from the DOM or the frame; speaker centring with `face_center audit` | snapshot file + box numbers |
-| timing / transition | `sheet --range a:b` strip; `frame_qa` | strip file |
+| timing / transition | `frames.py <file> --at <t> --pad 1` strip; `frame_qa` | strip file |
 | colour | 5×5 median pixel sample vs the hex | sample values |
-| captions | `caption_qa --band <top>:1450`; rail bottom ≤ y 1450; look-alike test at final size | envelope + QA.md row |
-| sound | `hf_mix --report`; −14 LUFS / TP ≤ −1 on the final (house preset) | report + `hf_deliver` verify |
+| captions | `caption_qa.py <file> --roi <fractions>` + `caption_qa.py --cues <boxes json> --rail-bottom 1450`; rail bottom ≤ y 1450; look-alike test at final size | envelope + QA.md row |
+| sound | `python tools/hf_mix.py <project>/hf/cues.json -o <project>/hf/assets/mix.wav --report`; −14 LUFS / TP ≤ −1 on the final (house preset) | report + `hf_deliver` verify |
 | text / CTA / file name | grep `index.html`, OCR of the frame, `ls final/` | quoted output |
 | rights / consent | the SOURCES.md row / the consent record exists | file path |
 

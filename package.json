@@ -2,8 +2,13 @@
   "name": "editing-workflow-engine",
   "private": true,
   "version": "0.0.0",
-  "description": "Pins the HyperFrames engine (HeyGen, Apache-2.0). Nothing of HyperFrames is stored in this repository: `npm ci --ignore-scripts` downloads it from the official npm package.",
+  "description": "Pins the HyperFrames engine (HeyGen, Apache-2.0) and GSAP 3.14.2 (GreenSock standard no-charge licence; copied into each project as hf/assets/gsap.min.js so compositions never load a CDN). Nothing of either is stored in this repository: `npm ci --ignore-scripts` downloads them from npm.",
   "license": "Apache-2.0",
-  "engines": { "node": ">=22" },
-  "dependencies": { "hyperframes": "0.8.98" }
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "gsap": "3.14.2",
+    "hyperframes": "0.8.98"
+  }
 }

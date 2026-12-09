@@ -6,7 +6,7 @@ Load when: launching agents for derivatives, queueing renders, or a run feels st
 **Build in parallel, run heavy work in one queue.** Spec, layout, patching, reading QA reports and writing notes can overlap. Render, `hyperframes check`, snapshots, Blender, ASR, matte and analysis are heavy: one at a time for the whole machine, across all projects and sessions. Evidence for the rule: a parallel Blender job made a render take 21.5 min instead of 11.5 min (the reference machine, 2026-09).
 
 ## 2. The lock and the queue
-- `render_lock status` shows the holder across sessions; `render_lock run -- <cmd>` wraps any heavy command that does not take the lock itself. `hf_deliver` and `hf_segment` take it themselves. A holder whose process died is stale; a live holder is waited for and **never killed**. (The student `render_lock` is specified as a kernel-lock design; the author's file-based version had a read-before-write race and a conflicting stale threshold: 60 min in the docs vs 3 h in the code. Plan jobs over 60 min in segments; check `--help` of the shipped tool.)
+- `render_lock status` shows the holder across sessions; `python tools/render_lock.py run --job <name> -- <cmd>` wraps any heavy command that does not take the lock itself. `hf_deliver` and `hf_segment` take it themselves. A holder whose process died is stale; a live holder is waited for and **never killed**. (The student `render_lock` is specified as a kernel-lock design; the author's file-based version had a read-before-write race and a conflicting stale threshold: 60 min in the docs vs 3 h in the code. Plan jobs over 60 min in segments; check `--help` of the shipped tool.)
 - The lock waits but keeps no order: inside a session, chain the renders in ONE background command in the planned order (master -> 9:16 -> 1:1 -> variants) and write the order in `_work/STATE.md` with one `STATE` line per job.
 - No heavy agent during a render: Blender, local video models, matte, ASR and analysis queues finish before or wait for the lock.
 - Another session holds the lock: wait, tell the user once ("waiting for the render of project X, about N min"), do not stop it.
@@ -45,7 +45,7 @@ Deadline: <HH:MM local>. Progress: _work/agents/relayout-9x16.progress.md. Reply
 | Several sessions | never message, stop or touch another session or its processes; report to the user; sub-agents are allowed; one designated session owns shared rule files, others append to the lessons inbox with a grep-first dedupe |
 
 ## 5. Token budget (what to read, what to skip)
-- Automatic checks first (seconds, no tokens): `hf_preflight`, `frame_qa`, `caption_qa`, `face_center audit`, `hf_mix --report`, delivery verify.
+- Automatic checks first (seconds, no tokens): `hf_preflight`, `frame_qa`, `caption_qa`, `face_center source` + `audit`, `hf_mix.py <cues.json> -o <mix.wav> --report`, `hf_deliver.py verify <file>`.
 - Reviewers: first round of the master 2-4 agents on all contact sheets (tiles 180-270 px); from round two only flagged or changed ranges; derivatives axes 1 and 4 only. Four reviewers x every frame x four rounds exhausted the quota twice.
 - Keep the same critic between rounds (continue it with the fix list only); read long files with line ranges, not twice; do not load a skill that is already loaded.
 
