@@ -1686,7 +1686,7 @@ def verify_summary(args, lay: Layout, manifest: dict, targets) -> dict:
         "installed": {"state": "pass" if installed_ok else "fail", "evidence": "files+hashes ok, links ok, ffmpeg mini-encode %s" % ff["state"] if installed_ok else "; ".join(problems[:3] + lc["errors"][:3] + ([ff["evidence"]] if ff["state"] != "pass" else []))},
         "authorised_account": states.get("authorised_account") or {"state": "not_run", "evidence": "the installer cannot inspect logins; the agent asks the student and runs `mark authorised_account --student-confirmed`"},
         "first_render": states.get("first_render") or {"state": "not_run", "evidence": "run the fixture render (docs first-output), then `mark first_render --evidence <mp4>`"},
-        "inspection_passed": states.get("inspection_passed") or {"state": "not_run", "evidence": "run `qa delivery` on the final render, then `mark inspection_passed --evidence <qa.json>`"},
+        "inspection_passed": states.get("inspection_passed") or {"state": "not_run", "evidence": "run `python tools/qa_delivery.py run <final.mp4> --human-approved <the user's words>` on the final render, then `mark inspection_passed --evidence <project>/_work/qa/<stem>/delivery.json`"},
         "paid_generation_ready": states.get("paid_generation_ready") or {"state": "not_run", "evidence": "student signs in to ONE provider by hand and approves a budget; `mark paid_generation_ready --student-confirmed --provider <id>`"},
     }
     if st["installed"]["state"] != "pass":
