@@ -77,6 +77,7 @@ class FakeRun:
                            {"git", "ffmpeg", "ffprobe", "node", "npm", "uv", "claude", "codex", "winget", "brew"})
         self.mcp = set(mcp_existing or [])
         self.plugins = {}  # id -> enabled
+        self.plugin_version = "0.4.0"  # what `claude plugin list` reports for an installed plugin
         self.markets = {}  # name -> source
         self.fail = fail or (lambda argv: False)
         self.gpu_text = ""  # what the GPU listing command returns on this fake machine
@@ -129,7 +130,7 @@ class FakeRun:
     def _plugin(self, argv, P):
         sub = argv[2:4]
         if sub[:1] == ["list"]:
-            return P(argv, 0, json.dumps([{"id": i, "version": "0.4.0", "scope": "user", "enabled": en} for i, en in sorted(self.plugins.items())]))
+            return P(argv, 0, json.dumps([{"id": i, "version": self.plugin_version, "scope": "user", "enabled": en} for i, en in sorted(self.plugins.items())]))
         if sub == ["marketplace", "list"]:
             return P(argv, 0, json.dumps([{"name": n, "source": "github", "repo": src} for n, src in sorted(self.markets.items())]))
         if sub == ["marketplace", "add"]:

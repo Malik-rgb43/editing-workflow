@@ -3,7 +3,7 @@
   "tool": "scripts/gen_bom.py",
   "status": "PASS",
   "file_count": 928,
-  "total_bytes": 9124331,
+  "total_bytes": 9126812,
   "by_origin": {
     "generated": 381,
     "owner": 507,
@@ -4158,8 +4158,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "size": 40667,
-      "sha256": "a4bbf908fe08b1ac9de9a3e037714c2ac0376885a5db26ad9cebbed44e7522cb",
+      "size": 40916,
+      "sha256": "1c2e1999ea7c67b6898f3809f661b3c4a2db5d89f9afd98dca1bbe409d397c50",
       "class": "text",
       "origin": "owner",
       "licence": "Apache-2.0",
@@ -7500,8 +7500,8 @@
     },
     {
       "path": "install/bootstrap.py",
-      "size": 137890,
-      "sha256": "d47555c5488f8c1e01748af666c7de6958225a35933b73b5142aed0e83de91ea",
+      "size": 139090,
+      "sha256": "662fcad03191e9418709e052fc00aeeb0b6e8e155dd7d70a79f02237dd94b54c",
       "class": "text",
       "origin": "owner",
       "licence": "Apache-2.0",
@@ -8330,8 +8330,8 @@
     },
     {
       "path": "tests/unit/test_install_plugin.py",
-      "size": 5321,
-      "sha256": "264fd31bdf63b28c4ec91d45476fef1c2180f02318c7f4ec718667b1f1d06fa2",
+      "size": 6242,
+      "sha256": "3492d8559cdec14177fc0657edba72db4c43ac9d7917d034eb6df797b02abd3f",
       "class": "text",
       "origin": "owner",
       "licence": "Apache-2.0",
@@ -8360,8 +8360,8 @@
     },
     {
       "path": "tests/unit/test_install_support.py",
-      "size": 9983,
-      "sha256": "72b897fbe5dbd6fc5e90267bf639ec58ad18b99cfda91cb2fd6df97455d47db8",
+      "size": 10094,
+      "sha256": "57820f7dfafad89c6020c4e7a752ebafbc4c1508b0cde3118b68651f38faac38",
       "class": "text",
       "origin": "owner",
       "licence": "Apache-2.0",

@@ -29,6 +29,7 @@ Everything a real install on a clean Mac found (macOS 14.6, Apple Silicon, 8 GB,
 - **Caption safe area:** the caption block sits at bottom 470 px with sides 140/192 px (the toolkit rail, bottom edge at y 1450), and the typed caption uses the same sides.
 - **Hebrew prefixes** with a maqaf or hyphen ("ב-", "ו-") never end a caption line or cue. They are glued to the next word with a no-break hyphen, in the caption block and in `captions_export.py`.
 - **`new_project.py` on an existing slug** says how to continue the project and how to start a new one. Re-running it on the same project counts identical files as already copied and prints "reused", and `--init-hyperframes` works next to the scaffold files.
+- **`apply` updates an older installed plugin** (`claude plugin marketplace update` + `claude plugin update`): before, an update said `unchanged` and left 0.7.0 installed while 0.8.0 shipped.
 - `hebrew_fonts.py spec --font` no longer crashes when the font and the spec are on different Windows drives.
 
 ### Changed

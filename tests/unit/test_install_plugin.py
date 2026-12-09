@@ -106,3 +106,18 @@ def test_earlier_copies_next_to_the_plugin_are_warned_about(env):
     env.run("apply", "--yes", "--skills-via", "copy", target="claude", expect=0)
     rc, plan = env.json("plan", "--skills-via", "plugin", target="claude")
     assert any("load twice" in w for w in plan["warnings"])
+
+
+def test_apply_updates_an_older_installed_plugin(env):
+    """`git pull` + `apply` must move the plugin too (2026-12-09: apply said `unchanged` while 0.7.0 was installed and 0.8.0 shipped)."""
+    import json as _json
+    (env.repo / ".claude-plugin").mkdir(exist_ok=True)
+    (env.repo / ".claude-plugin" / "plugin.json").write_text(_json.dumps({"name": "editing-workflow", "version": "0.9.0"}), encoding="utf-8")
+    rc, out = env.json("apply", "--yes", "--skills-via", "plugin")
+    assert rc == 0
+    env.fake.plugin_version = "0.8.0"
+    before = len(env.fake.calls)
+    rc, out = env.json("apply", "--yes", "--skills-via", "plugin")
+    new = [c for c in env.fake.calls[before:] if c[:2] == ["claude", "plugin"]]
+    assert ["claude", "plugin", "marketplace", "update", "editing-workflow"] in new and ["claude", "plugin", "update", ID] in new
+    assert "updated 0.8.0 -> 0.9.0" in out["stages"]["claude_plugin"]

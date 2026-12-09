@@ -993,6 +993,14 @@ def clone_plugin_source(repo=None):
     return m.group(1) if m else None
 
 
+def plugin_version_in_repo(repo=None):
+    """The version in this checkout's .claude-plugin/plugin.json (what `apply` should leave installed), or None."""
+    try:
+        return json.loads((Path(repo or REPO) / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")).get("version")
+    except (OSError, ValueError):
+        return None
+
+
 def plugin_mode(args, targets) -> bool:
     """Claude Code gets the skills as a plugin (one place, updated by Claude Code, removed cleanly) unless the student asked for plain copies."""
     return "claude" in targets and getattr(args, "skills_via", "plugin") == "plugin" and not args.skip_skills
@@ -1034,6 +1042,16 @@ def plugin_stage(c: dict, args, dry: bool, manifest: dict) -> str:
         return "not run: %s. %s" % (st["why"], by_hand)
     if st["installed"]:
         manifest.setdefault("plugin", {"id": PLUGIN_ID, "source": src, "marketplace_added_by_installer": False, "scope": "user"})
+        want = plugin_version_in_repo()
+        if want and st.get("version") and st["version"] != want:  # an update (git pull + apply) must also move the plugin, not only the toolkit
+            cmds = [["claude", "plugin", "marketplace", "update", PLUGIN_NAME], ["claude", "plugin", "update", PLUGIN_ID]]
+            if dry:
+                return "would update %s -> %s: %s" % (st["version"], want, " ; ".join(" ".join(x) for x in cmds))
+            for argv in cmds:
+                r = run_cmd(argv, timeout=300)
+                if not r.ok:
+                    return "FAILED to update %s -> %s rc=%s: %s. By hand: %s" % (st["version"], want, r.returncode, (r.stderr or r.error or r.stdout or "").strip()[-200:], " ; ".join(" ".join(x) for x in cmds))
+            return "updated %s -> %s (quit and reopen the Claude app)" % (st["version"], want)
         return "unchanged (already installed, version %s)" % st.get("version")
     cmds = ([] if st["marketplace"] else [["claude", "plugin", "marketplace", "add", src]]) + [["claude", "plugin", "install", PLUGIN_ID, "--scope", "user"]]
     if dry:
