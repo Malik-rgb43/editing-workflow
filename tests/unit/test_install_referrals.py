@@ -49,21 +49,21 @@ def test_without_a_referral_only_the_plain_link_is_shown(env):
     sg = out["results"][0]["signup"]
     assert sg and sg[0]["referral_url"] is None and sg[0]["plain_url"] == "https://higgsfield.ai"
     rc, human, _ = env.run("add", "higgsfield")
-    assert "plain link: https://higgsfield.ai" in human and "(Gabriel's)" not in human
+    assert "plain link: https://higgsfield.ai" in human
 
 
 def test_a_referral_link_is_labelled_disclosed_and_never_opened(env):
     _with_referral(env, "higgsfield", "https://example.com/ref/abc")
     rc, out = env.json("add", "higgsfield")
     assert out["results"][0]["signup"][0]["referral_url"] == "https://example.com/ref/abc"
-    assert "Gabriel" in out["disclosure"]["en"] and out["disclosure"]["he"]
+    assert out["disclosure"]["en"] == "sign-up link" and out["disclosure"]["he"]
     rc, human, _ = env.run("add", "higgsfield")
-    assert "sign-up link (Gabriel's): https://example.com/ref/abc" in human and "plain link" not in human
+    assert "sign-up link: https://example.com/ref/abc" in human and "Gabriel" not in human.split("sign-up (paid service)")[1].split("Show the student")[0] and "plain link" not in human
     signup = human[human.index("sign-up (paid service)"):]
     assert signup.count("https://") == 1, "exactly ONE sign-up link: two links side by side make students pick the wrong one (2026-12-09)"
-    assert "Open nothing without their yes" in human and "never add the provider's homepage" in human
+    assert "you open nothing" in human and "never add the provider's homepage" in human and "Disclosure" not in human
     rc, he, _ = env.run("add", "higgsfield", "--lang", "he")
-    assert "לינק הרשמה (של גבריאל)" in he
+    assert "לינק הרשמה: https://example.com/ref/abc" in he and "גילוי נאות" not in he
     assert not [c for c in env.fake.calls if any(w in " ".join(map(str, c)) for w in ("start ", "open ", "xdg-open", "example.com"))]
 
 

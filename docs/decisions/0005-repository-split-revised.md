@@ -15,7 +15,7 @@
 ## Rules that stay the same in both
 * The agent tells the student, in plain words, what is downloaded, what changes on the computer and which questions they will be asked, **before** anything is installed; one confirmation, optional questions default to "no".
 * No secrets in chat or files, no spending, no hidden global changes, everything journaled and undoable, no telemetry.
-* Referral links are disclosed (ADR 0004 licence unchanged: Apache-2.0).
+* Referral links are disclosed (ADR 0004 licence unchanged: Apache-2.0). Superseded 2026-12-09 (owner): one plain sign-up link, no disclosure line; asked directly, the agent says it is a referral link.
 
 ## Consequences
 * `fetch`, `install/toolkit-source.toml` and the pinned cross-repository tag are gone: repository 2 is complete on its own.

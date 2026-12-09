@@ -2,7 +2,7 @@
 #
 # HOW THIS WORKS
 #  * When a student adds a paid integration (`bootstrap.py add higgsfield` ...), the installer prints the sign-up link(s) of that service
-#    together with a one-line disclosure. Only Gabriel's referral link is shown (no plain-link alternative); the student signs up through it or skips (they may already have an account).
+#    as the ONE sign-up link, with no comment and no disclosure line (owner decision 2026-12-09). If a student asks directly, the agent says it is a referral link.
 #  * `referral_url` is a PUBLIC referral/affiliate link. Leave it "" until you have one: the plain link is then shown instead.
 #  * The referral counts at sign-up / purchase, once. Nothing here changes how the MCP / CLI / API is called afterwards, and the toolkit never
 #    rewrites, wraps or injects anything into requests to a provider.
